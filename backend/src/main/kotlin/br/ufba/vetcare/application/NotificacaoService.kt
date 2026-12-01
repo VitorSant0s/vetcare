@@ -97,6 +97,37 @@ class NotificacaoService(
         )
     }
 
+    /**
+     * Aviso imediato de decisão (aprovação/recusa) ao tutor.
+     * Não passa pela fila: envia na hora e registra o resultado.
+     */
+    @Transactional
+    fun enviarDecisao(tutor: Tutor, mensagem: String, consulta: Consulta? = null): Boolean {
+        val notificacao = repository.save(
+            Notificacao(
+                tutor = tutor,
+                consulta = consulta,
+                tipo = TipoNotificacao.CONSULTA,
+                destinatario = tutor.email,
+                mensagem = mensagem,
+            ),
+        )
+        return try {
+            canal.enviar(notificacao.destinatario, notificacao.mensagem)
+            notificacao.status = StatusNotificacao.ENVIADA
+            notificacao.enviadoEm = Instant.now()
+            notificacao.lote = UUID.randomUUID().toString()
+            repository.save(notificacao)
+            true
+        } catch (ex: Exception) {
+            notificacao.status = StatusNotificacao.FALHA
+            notificacao.erro = ex.message?.take(300)
+            repository.save(notificacao)
+            log.warn("Falha ao avisar {}: {}", tutor.email, ex.message)
+            false
+        }
+    }
+
     @Transactional
     fun gerarAvisos(): Int {
         val eventos = candidatosNovos()

@@ -67,7 +67,11 @@ export function Solicitacoes() {
     setErroApi('')
     setAprovando(solicitacao)
     reset({
-      veterinarioId: veterinarios[0] ? String(veterinarios[0].id) : '',
+      veterinarioId: solicitacao.veterinarioId
+        ? String(solicitacao.veterinarioId)
+        : veterinarios[0]
+          ? String(veterinarios[0].id)
+          : '',
       dataHora: paraInputDateTime(new Date(solicitacao.dataPreferida)),
       observacao: `Pedido do cliente: ${solicitacao.motivo ?? 'sem observação'}`,
     })

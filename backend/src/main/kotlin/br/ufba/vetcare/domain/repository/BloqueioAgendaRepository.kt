@@ -8,6 +8,9 @@ import java.util.Optional
 
 interface BloqueioAgendaRepository : JpaRepository<BloqueioAgenda, Long> {
     fun existsByVeterinarioIdAndData(veterinarioId: Long, data: LocalDate): Boolean
+
+    @EntityGraph(attributePaths = ["veterinario"])
+    fun findByData(data: LocalDate): List<BloqueioAgenda>
     fun findByVeterinarioIdAndData(veterinarioId: Long, data: LocalDate): Optional<BloqueioAgenda>
 
     @EntityGraph(attributePaths = ["veterinario"])

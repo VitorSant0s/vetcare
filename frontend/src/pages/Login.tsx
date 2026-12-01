@@ -13,6 +13,10 @@ import { LoginShell } from '../components/LoginShell'
 const FOTO =
   'https://images.pexels.com/photos/15247933/pexels-photo-15247933.jpeg?auto=compress&cs=tinysrgb&w=1400'
 
+// Miniatura 24px desfocada (LQIP) para aparecer antes da foto real.
+const PREVIA =
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAArABgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAQFAwYB/8QAJBAAAgICAQMEAwAAAAAAAAAAAQIAAwQREwUSURQhMUEiIyT/xAAXAQEBAQEAAAAAAAAAAAAAAAABAAID/8QAFxEBAQEBAAAAAAAAAAAAAAAAAAERAv/aAAwDAQACEQMRAD8A8wcUqGDnU1pqU3aJ+5LyMu8sXTYWL159qsTv3nKHuzXV5xX0RAPwITnE6na/4t8GEbdEw4eM9NBAGyJkvTUfF5FO28SZb1H+cVr9R7By2qxGdjsESyt3KVbtqt0whF3u5bGbyYTWMkON+wnR1BMmzt49nXiXlqrOFaSokAgC/wBvMQ3FbBNiEZI/SIST/9k='
+
 const demo = [
   { perfil: 'Administrador', email: 'admin@vetcare.com', senha: 'Admin@123' },
   { perfil: 'Veterinário', email: 'vet@vetcare.com', senha: 'Vet@123' },
@@ -52,6 +56,7 @@ export function Login() {
   return (
     <LoginShell
       foto={FOTO}
+      previa={PREVIA}
       credito="Foto: Pexels"
       chamada="O dia da clínica começa na recepção e termina no prontuário."
     >

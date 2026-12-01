@@ -7,6 +7,8 @@ import type {
   ErroApi,
   PageResponse,
   PreviaNotificacao,
+  HorarioDisponivel,
+  VeterinarioPublico,
   Tutor,
   Usuario,
   Veterinario,
@@ -304,10 +306,22 @@ export const clienteApi = {
   meusDados: () => apiCliente.get<Record<string, unknown>>('/meus-dados'),
   excluirConta: () => apiCliente.delete('/conta'),
   listarPets: () => apiCliente.get<Animal[]>('/pets'),
+  prontuarioPet: (animalId: number) =>
+    apiCliente.get<Prontuario>(`/pets/${animalId}/prontuario`),
   criarPet: (payload: PetPayload) => apiCliente.post<Animal>('/pets', payload),
   atualizarPet: (id: number, payload: PetPayload) => apiCliente.put<Animal>(`/pets/${id}`, payload),
+  veterinarios: () => apiCliente.get<VeterinarioPublico[]>('/veterinarios'),
+  horarios: (data: string, veterinarioId?: number) =>
+    apiCliente.get<HorarioDisponivel[]>('/horarios', {
+      params: { data, veterinarioId },
+    }),
   listarSolicitacoes: () => apiCliente.get<SolicitacaoAgendamento[]>('/solicitacoes'),
-  solicitar: (payload: { animalId: number; dataPreferida: string; motivo?: string | null }) =>
+  solicitar: (payload: {
+    animalId: number
+    veterinarioId: number
+    dataPreferida: string
+    motivo?: string | null
+  }) =>
     apiCliente.post<SolicitacaoAgendamento>('/solicitacoes', payload),
 }
 

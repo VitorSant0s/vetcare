@@ -83,6 +83,17 @@ export interface Alerta {
   lidoEm?: string | null
 }
 
+export interface VeterinarioPublico {
+  id: number
+  nome: string
+  especialidade?: string | null
+}
+
+export interface HorarioDisponivel {
+  hora: string
+  disponivel: boolean
+}
+
 export interface EventoPrevisto {
   tipo: 'CONSULTA' | 'VACINA'
   texto: string
@@ -240,6 +251,8 @@ export interface SolicitacaoAgendamento {
   tutorNome: string
   animalId: number
   animalNome: string
+  veterinarioId?: number | null
+  veterinarioNome?: string | null
   dataPreferida: string
   motivo?: string | null
   status: 'PENDENTE' | 'APROVADA' | 'RECUSADA' | 'CANCELADA'

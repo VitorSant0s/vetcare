@@ -13,6 +13,10 @@ import { LoginShell } from '../../components/LoginShell'
 const FOTO =
   'https://images.pexels.com/photos/6234602/pexels-photo-6234602.jpeg?auto=compress&cs=tinysrgb&w=1400'
 
+// Miniatura 24px desfocada (LQIP) para aparecer antes da foto real.
+const PREVIA =
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAkABgDASIAAhEBAxEB/8QAGAABAAMBAAAAAAAAAAAAAAAAAAIDBQT/xAAgEAACAwABBAMAAAAAAAAAAAABAgADEQQFEyFBEiIx/8QAFgEBAQEAAAAAAAAAAAAAAAAAAQAC/8QAGREBAAIDAAAAAAAAAAAAAAAAAAECERIx/9oADAMBAAIRAxEAPwDi5zstB+M4Onlu9p9zfp4yWp9/OytemrVYW9QUCCJYBkSSVDYgIkrbtGbM97SExG8ynuWNumE2wYrlpI2iJnce9w+H8iZ2a1Ulj3SJ01jREQt014kygLoHmIiZgv/Z'
+
 const schema = z.object({
   email: z.string().min(1, 'Informe o e-mail').email('E-mail inválido'),
   senha: z.string().min(1, 'Informe a senha'),
@@ -47,6 +51,7 @@ export function LoginRecepcao() {
   return (
     <LoginShell
       foto={FOTO}
+      previa={PREVIA}
       credito="Foto: Pexels"
       chamada="O balcão em ordem: chegada, espera e alta na mesma tela."
     >

@@ -30,6 +30,7 @@ import { RotaCliente } from './components/cliente/guards'
 import { LayoutCliente } from './components/cliente/LayoutCliente'
 import { ClienteLogin } from './pages/cliente/ClienteLogin'
 import { PortalCliente } from './pages/cliente/PortalCliente'
+import { ProntuarioPet } from './pages/cliente/ProntuarioPet'
 import { Privacidade } from './pages/Privacidade'
 import { NaoEncontrado } from './pages/NaoEncontrado'
 import { Solicitacoes } from './pages/Solicitacoes'
@@ -81,6 +82,7 @@ export default function App() {
             >
               <Route element={<LayoutCliente />}>
                 <Route path="/portal/cliente" element={<PortalCliente />} />
+                <Route path="/portal/cliente/pets/:animalId" element={<ProntuarioPet />} />
               </Route>
             </Route>
             <Route element={<RotaProtegida />}>

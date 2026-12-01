@@ -39,6 +39,11 @@ class SolicitacaoAgendamento(
     @JoinColumn(name = "animal_id", nullable = false)
     var animal: Animal = Animal(),
 
+    /** Veterinário escolhido pelo cliente; nulo em pedidos antigos. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "veterinario_id")
+    var veterinario: Usuario? = null,
+
     @Column(name = "data_preferida", nullable = false)
     var dataPreferida: LocalDateTime = LocalDateTime.now(),
 

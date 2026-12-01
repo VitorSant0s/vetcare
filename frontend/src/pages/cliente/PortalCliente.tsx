@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -7,6 +7,8 @@ import {
   CalendarPlus,
   ClipboardList,
   Download,
+  RefreshCw,
+  FileText,
   KeyRound,
   PawPrint,
   Pencil,
@@ -19,8 +21,19 @@ import {
 import { useClienteAuth } from '../../context/ClienteAuthContext'
 import { useToast } from '../../components/Toast'
 import { clienteApi, limparTokenCliente, mensagemDeErro } from '../../lib/api'
-import { formatarCpf, formatarDataHora, idade, paraInputDateTime } from '../../lib/format'
-import type { Animal, SolicitacaoAgendamento } from '../../types'
+import {
+  daquiADiasIso,
+  formatarCpf,
+  formatarDataHora,
+  idade,
+  paraInputDateTime,
+} from '../../lib/format'
+import type {
+  Animal,
+  HorarioDisponivel,
+  SolicitacaoAgendamento,
+  VeterinarioPublico,
+} from '../../types'
 import {
   Badge,
   Botao,
@@ -83,12 +96,13 @@ export function PortalCliente() {
   const [exportando, setExportando] = useState(false)
 
   const [petSelecionado, setPetSelecionado] = useState('')
-  const [dataPreferida, setDataPreferida] = useState(() => {
-    const data = new Date()
-    data.setDate(data.getDate() + 1)
-    data.setHours(9, 0, 0, 0)
-    return paraInputDateTime(data)
-  })
+  const [diaSelecionado, setDiaSelecionado] = useState(() => daquiADiasIso(1))
+  const [horaSelecionada, setHoraSelecionada] = useState<string | null>(null)
+  const [horarios, setHorarios] = useState<HorarioDisponivel[]>([])
+  const [carregandoHorarios, setCarregandoHorarios] = useState(false)
+  const [veterinarios, setVeterinarios] = useState<VeterinarioPublico[]>([])
+  const [veterinarioSelecionado, setVeterinarioSelecionado] = useState('')
+  const [carregandoVeterinarios, setCarregandoVeterinarios] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [erroPedido, setErroPedido] = useState('')
   const [enviandoPedido, setEnviandoPedido] = useState(false)
@@ -129,6 +143,63 @@ export function PortalCliente() {
         .sort((a, b) => (a.dataPreferida > b.dataPreferida ? 1 : -1))[0],
     [solicitacoes],
   )
+
+  const dias = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, indice) => {
+        const valor = daquiADiasIso(indice)
+        const data = new Date(`${valor}T12:00:00`)
+        return {
+          valor,
+          dia: String(data.getDate()).padStart(2, '0'),
+          semana: new Intl.DateTimeFormat('pt-BR', { weekday: 'short' })
+            .format(data)
+            .replace('.', ''),
+          hoje: indice === 0,
+        }
+      }),
+    [],
+  )
+
+  const carregarHorarios = useCallback(async (dia: string, veterinarioId: number) => {
+    setCarregandoHorarios(true)
+    try {
+      const { data } = await clienteApi.horarios(dia, veterinarioId)
+      setHorarios(data)
+    } catch {
+      setHorarios([])
+    } finally {
+      setCarregandoHorarios(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (aba !== 'agendar' || veterinarios.length > 0) return
+    setCarregandoVeterinarios(true)
+    clienteApi
+      .veterinarios()
+      .then(({ data }) => {
+        setVeterinarios(data)
+        if (data[0]) setVeterinarioSelecionado((atual) => atual || String(data[0].id))
+      })
+      .catch(() => setVeterinarios([]))
+      .finally(() => setCarregandoVeterinarios(false))
+  }, [aba, veterinarios.length])
+
+  useEffect(() => {
+    if (aba !== 'agendar' || !veterinarioSelecionado) return
+    void carregarHorarios(diaSelecionado, Number(veterinarioSelecionado))
+  }, [aba, diaSelecionado, veterinarioSelecionado, carregarHorarios])
+
+  function escolherVeterinario(id: string) {
+    setVeterinarioSelecionado(id)
+    setHoraSelecionada(null)
+  }
+
+  function escolherDia(dia: string) {
+    setDiaSelecionado(dia)
+    setHoraSelecionada(null)
+  }
 
   function irPara(novaAba: string) {
     setParams({ aba: novaAba })
@@ -252,23 +323,34 @@ export function PortalCliente() {
       setErroPedido('Selecione o pet.')
       return
     }
-    if (!dataPreferida) {
-      setErroPedido('Informe a data e o horário preferidos.')
+    if (!veterinarioSelecionado) {
+      setErroPedido('Escolha o veterinário.')
+      return
+    }
+    if (!horaSelecionada) {
+      setErroPedido('Escolha um horário livre.')
       return
     }
     setEnviandoPedido(true)
     try {
       await clienteApi.solicitar({
         animalId: Number(petSelecionado),
-        dataPreferida: dataPreferida.length === 16 ? `${dataPreferida}:00` : dataPreferida,
+        veterinarioId: Number(veterinarioSelecionado),
+        dataPreferida: `${diaSelecionado}T${horaSelecionada}:00`,
         motivo: motivo.trim() || null,
       })
       mostrar('Pedido enviado. A recepção confirmará o horário.')
       setMotivo('')
+      setHoraSelecionada(null)
       await carregar()
       irPara('pedidos')
     } catch (error) {
       setErroPedido(mensagemDeErro(error))
+      // o horário pode ter sido ocupado enquanto o cliente escolhia
+      if (veterinarioSelecionado) {
+        await carregarHorarios(diaSelecionado, Number(veterinarioSelecionado))
+      }
+      setHoraSelecionada(null)
     } finally {
       setEnviandoPedido(false)
     }
@@ -378,6 +460,12 @@ export function PortalCliente() {
                     {pet.especie} · {pet.raca || 'Raça não informada'}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">{idade(pet.dataNascimento)}</p>
+                  <Link
+                    to={`/portal/cliente/pets/${pet.id}`}
+                    className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-brand-700 underline underline-offset-2"
+                  >
+                    <FileText className="h-3.5 w-3.5" /> Ver prontuário
+                  </Link>
                 </Cartao>
               ))}
             </div>
@@ -386,14 +474,15 @@ export function PortalCliente() {
       )}
 
       {aba === 'agendar' && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Cartao className="p-5">
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Cartao className="p-5 lg:col-span-2">
             <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
               <CalendarPlus className="h-5 w-5 text-brand-600" /> Pedir agendamento
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Escolha o pet e o horário preferido. A recepção confirmará a disponibilidade.
+              Escolha o veterinário e um horário livre. A recepção confirma.
             </p>
+
             <div className="mt-4 space-y-4">
               <Campo label="Pet" obrigatorio>
                 <Selecao value={petSelecionado} onChange={(e) => setPetSelecionado(e.target.value)}>
@@ -405,14 +494,142 @@ export function PortalCliente() {
                   ))}
                 </Selecao>
               </Campo>
-              <Campo label="Data e horário preferidos" obrigatorio>
-                <Entrada
-                  type="datetime-local"
-                  min={paraInputDateTime(new Date())}
-                  value={dataPreferida}
-                  onChange={(e) => setDataPreferida(e.target.value)}
-                />
-              </Campo>
+
+              <div>
+                <p className="mb-1.5 text-[12px] font-medium text-muted">Veterinário</p>
+                {carregandoVeterinarios ? (
+                  <p className="py-2 text-[12px] text-muted">Carregando veterinários…</p>
+                ) : veterinarios.length === 0 ? (
+                  <p className="py-2 text-[12px] text-muted">
+                    Nenhum veterinário disponível no momento.
+                  </p>
+                ) : (
+                  <div className="flex gap-2 overflow-x-auto pb-1.5">
+                    {veterinarios.map((veterinario) => {
+                      const ativo = veterinarioSelecionado === String(veterinario.id)
+                      return (
+                        <button
+                          key={veterinario.id}
+                          type="button"
+                          onClick={() => escolherVeterinario(String(veterinario.id))}
+                          aria-pressed={ativo}
+                          className={[
+                            'min-w-[180px] flex-1 rounded-lg border px-3 py-2 text-left transition-colors',
+                            ativo
+                              ? 'border-brand-600 bg-brand-50'
+                              : 'border-hair bg-white hover:border-brand-300',
+                          ].join(' ')}
+                        >
+                          <span className="block truncate text-[12.5px] font-medium text-slate-800">
+                            {veterinario.nome}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[10.5px] text-muted">
+                            {veterinario.especialidade || 'Clínica geral'}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-[12px] font-medium text-muted">Dia</p>
+                <div className="flex gap-2 overflow-x-auto pb-1.5">
+                  {dias.map((dia) => {
+                    const ativo = diaSelecionado === dia.valor
+                    return (
+                      <button
+                        key={dia.valor}
+                        type="button"
+                        onClick={() => escolherDia(dia.valor)}
+                        aria-pressed={ativo}
+                        className={[
+                          'flex w-[54px] flex-none flex-col items-center rounded-lg border px-1 py-2 transition-colors',
+                          ativo
+                            ? 'border-brand-600 bg-brand-600 text-white'
+                            : 'border-hair bg-white text-slate-700 hover:border-brand-300',
+                        ].join(' ')}
+                      >
+                        <span
+                          className={[
+                            'text-[10px] leading-none',
+                            ativo ? 'text-brand-100' : 'text-muted',
+                          ].join(' ')}
+                        >
+                          {dia.hoje ? 'hoje' : dia.semana}
+                        </span>
+                        <span className="mt-1 text-[16px] leading-none font-semibold tabular">
+                          {dia.dia}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <p className="text-[12px] font-medium text-muted">Horário</p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      veterinarioSelecionado &&
+                      void carregarHorarios(diaSelecionado, Number(veterinarioSelecionado))
+                    }
+                    className="flex items-center gap-1 text-[11px] text-muted transition-colors hover:text-ink"
+                  >
+                    <RefreshCw className="h-3 w-3" /> Atualizar
+                  </button>
+                </div>
+
+                {carregandoHorarios ? (
+                  <p className="py-4 text-[12px] text-muted">Carregando horários…</p>
+                ) : horarios.length === 0 ? (
+                  <p className="py-4 text-[12px] text-muted">
+                    Nenhum horário cadastrado para este dia.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                    {horarios.map((horario) => {
+                      const ativo = horaSelecionada === horario.hora
+                      return (
+                        <button
+                          key={horario.hora}
+                          type="button"
+                          disabled={!horario.disponivel}
+                          onClick={() => setHoraSelecionada(horario.hora)}
+                          aria-pressed={ativo}
+                          aria-label={
+                            horario.disponivel
+                              ? `Horário ${horario.hora}, livre`
+                              : `Horário ${horario.hora}, ocupado`
+                          }
+                          className={[
+                            'h-9 rounded-lg border text-[12.5px] font-medium tabular transition-colors',
+                            ativo
+                              ? 'border-brand-600 bg-brand-600 text-white'
+                              : horario.disponivel
+                                ? 'border-hair bg-white text-slate-700 hover:border-brand-400'
+                                : 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through',
+                          ].join(' ')}
+                        >
+                          {horario.hora}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {!carregandoHorarios &&
+                  horarios.length > 0 &&
+                  horarios.every((horario) => !horario.disponivel) && (
+                    <p className="mt-2 text-[12px] text-amber-700">
+                      Sem horários livres neste dia. Tente outra data.
+                    </p>
+                  )}
+              </div>
+
               <Campo label="Motivo / observação">
                 <Entrada
                   value={motivo}
@@ -421,18 +638,23 @@ export function PortalCliente() {
                   maxLength={500}
                 />
               </Campo>
+
               {erroPedido && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <div
+                  role="alert"
+                  className="rounded-lg border-l-[3px] border-alerta bg-[#f8ecea] px-3 py-2 text-[12.5px] text-[#8e4a3f]"
+                >
                   {erroPedido}
                 </div>
               )}
+
               <Botao
                 className="w-full"
                 onClick={pedirAgendamento}
                 carregando={enviandoPedido}
-                disabled={pets.length === 0}
+                disabled={pets.length === 0 || !horaSelecionada}
               >
-                Enviar pedido
+                Pedir horário
               </Botao>
               {pets.length === 0 && (
                 <p className="text-center text-xs text-amber-600">
@@ -449,13 +671,13 @@ export function PortalCliente() {
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">
                   1
                 </span>
-                Você envia o pedido com pet, data e motivo.
+                Você escolhe um horário livre na agenda e envia o pedido.
               </li>
               <li className="flex gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">
                   2
                 </span>
-                A recepção confirma o veterinário e o horário.
+                A recepção confirma o horário e avisa por e-mail.
               </li>
               <li className="flex gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">
@@ -464,6 +686,27 @@ export function PortalCliente() {
                 O status do pedido aparece em “Meus pedidos”.
               </li>
             </ol>
+
+            <div className="mt-5 border-t border-hair-soft pt-4">
+              <p className="text-[11px] text-muted">Legenda dos horários</p>
+              <ul className="mt-2 space-y-2 text-[12px] text-slate-600">
+                <li className="flex items-center gap-2">
+                  <span className="h-5 w-8 rounded border border-hair bg-white" aria-hidden="true" />
+                  Livre
+                </li>
+                <li className="flex items-center gap-2">
+                  <span
+                    className="h-5 w-8 rounded border border-slate-200 bg-slate-100"
+                    aria-hidden="true"
+                  />
+                  Ocupado
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="h-5 w-8 rounded bg-brand-600" aria-hidden="true" />
+                  Selecionado
+                </li>
+              </ul>
+            </div>
           </Cartao>
         </div>
       )}
@@ -488,6 +731,7 @@ export function PortalCliente() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-slate-800">
                       {solicitacao.animalNome} · {formatarDataHora(solicitacao.dataPreferida)}
+                      {solicitacao.veterinarioNome && ` · ${solicitacao.veterinarioNome}`}
                     </p>
                     {solicitacao.motivo && <p className="text-xs text-slate-500">{solicitacao.motivo}</p>}
                     {solicitacao.observacaoResposta && (

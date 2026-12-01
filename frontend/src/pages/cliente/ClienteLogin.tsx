@@ -14,6 +14,10 @@ import { LoginShell } from '../../components/LoginShell'
 const FOTO =
   'https://images.pexels.com/photos/16664165/pexels-photo-16664165.jpeg?auto=compress&cs=tinysrgb&w=1400'
 
+// Miniatura 24px desfocada (LQIP) para aparecer antes da foto real.
+const PREVIA =
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAQABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAMEBf/EABwQAAEFAQEBAAAAAAAAAAAAAAEAAgMEERIhIv/EABYBAQEBAAAAAAAAAAAAAAAAAAQCA//EABoRAAMAAwEAAAAAAAAAAAAAAAABAhESIVH/2gAMAwEAAhEDEQA/AN6Y8R7qis3gYeQUuxeE1c8lZgfpwn1ZKvC2scY2q0us7niFRQcA/wCghHulsKhtSj//2Q=='
+
 const schema = z.object({
   cpf: z.string().min(11, 'Informe o CPF'),
   senha: z.string().min(1, 'Informe a senha'),
@@ -48,6 +52,7 @@ export function ClienteLogin() {
   return (
     <LoginShell
       foto={FOTO}
+      previa={PREVIA}
       credito="Foto: Pexels"
       chamada="O histórico do seu pet, sem precisar ligar para a clínica."
     >

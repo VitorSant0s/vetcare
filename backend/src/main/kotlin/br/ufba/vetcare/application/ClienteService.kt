@@ -7,12 +7,16 @@ import br.ufba.vetcare.api.dto.ConsultaResposta
 import br.ufba.vetcare.api.dto.MeusDadosResposta
 import br.ufba.vetcare.api.dto.NotificacaoResposta
 import br.ufba.vetcare.api.dto.PagamentoResposta
+import br.ufba.vetcare.api.dto.ProntuarioResposta
 import br.ufba.vetcare.api.dto.SolicitacaoRequest
 import br.ufba.vetcare.api.dto.SolicitacaoResposta
 import br.ufba.vetcare.api.dto.TutorResposta
+import br.ufba.vetcare.api.dto.VeterinarioPublicoResposta
 import br.ufba.vetcare.api.dto.VacinacaoResposta
+import br.ufba.vetcare.application.exception.ConflitoException
 import br.ufba.vetcare.application.exception.RecursoNaoEncontradoException
 import br.ufba.vetcare.application.exception.RegraNegocioException
+import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.domain.SolicitacaoAgendamento
 import br.ufba.vetcare.domain.repository.AnimalRepository
 import br.ufba.vetcare.domain.repository.AtendimentoRepository
@@ -21,6 +25,7 @@ import br.ufba.vetcare.domain.repository.NotificacaoRepository
 import br.ufba.vetcare.domain.repository.PagamentoRepository
 import br.ufba.vetcare.domain.repository.SolicitacaoAgendamentoRepository
 import br.ufba.vetcare.domain.repository.TutorRepository
+import br.ufba.vetcare.domain.repository.UsuarioRepository
 import br.ufba.vetcare.domain.repository.VacinacaoRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -32,6 +37,7 @@ import java.time.LocalDateTime
 @Service
 class ClienteService(
     private val tutorRepository: TutorRepository,
+    private val usuarioRepository: UsuarioRepository,
     private val animalRepository: AnimalRepository,
     private val solicitacaoRepository: SolicitacaoAgendamentoRepository,
     private val consultaRepository: ConsultaRepository,
@@ -40,6 +46,8 @@ class ClienteService(
     private val pagamentoRepository: PagamentoRepository,
     private val notificacaoRepository: NotificacaoRepository,
     private val animalService: AnimalService,
+    private val prontuarioService: ProntuarioService,
+    private val disponibilidadeService: DisponibilidadeService,
     private val auditoriaService: AuditoriaService,
 ) {
 
@@ -71,6 +79,31 @@ class ClienteService(
         return animalService.atualizar(animalId, request.copy(tutorId = tutorId))
     }
 
+    /**
+     * Prontuário do próprio pet, com o mesmo conteúdo clínico da clínica.
+     * Um tutor nunca acessa o animal de outro (retorna 404, sem vazar existência).
+     */
+    @Transactional
+    fun prontuarioPet(tutorId: Long, animalId: Long): ProntuarioResposta {
+        val animal = animalRepository.findById(animalId)
+            .orElseThrow { RecursoNaoEncontradoException("Pet não encontrado.") }
+        if (animal.tutor.id != tutorId || !animal.ativo) {
+            throw RecursoNaoEncontradoException("Pet não encontrado.")
+        }
+        return prontuarioService.montar(animalId)
+    }
+
+    /** Lista enxuta de veterinários ativos para o cliente escolher no agendamento. */
+    @Transactional(readOnly = true)
+    fun listarVeterinarios(): List<VeterinarioPublicoResposta> =
+        usuarioRepository.findAllByPerfilAndAtivoTrue(Perfil.VETERINARIO).map {
+            VeterinarioPublicoResposta(
+                id = it.id ?: 0,
+                nome = it.nome,
+                especialidade = it.especialidade,
+            )
+        }
+
     @Transactional(readOnly = true)
     fun listarSolicitacoes(tutorId: Long): List<SolicitacaoResposta> =
         solicitacaoRepository.findByTutorIdOrderByCriadoEmDesc(tutorId).map(SolicitacaoResposta::de)
@@ -89,10 +122,22 @@ class ClienteService(
         if (!data.isAfter(LocalDateTime.now())) {
             throw RegraNegocioException("A data preferida deve estar no futuro.")
         }
+        val veterinarioId = request.veterinarioId
+            ?: throw RegraNegocioException("Selecione o veterinário.")
+        val veterinario = usuarioRepository.findById(veterinarioId)
+            .orElseThrow { RecursoNaoEncontradoException("Veterinário não encontrado.") }
+        if (veterinario.perfil != Perfil.VETERINARIO || !veterinario.ativo) {
+            throw RegraNegocioException("Veterinário indisponível.")
+        }
+        // Revalida na hora do envio: o horário pode ter sido ocupado desde a consulta.
+        if (!disponibilidadeService.estaDisponivel(data, veterinarioId)) {
+            throw ConflitoException("Horário indisponível para este veterinário. Escolha outro.")
+        }
         val solicitacao = solicitacaoRepository.save(
             SolicitacaoAgendamento(
                 tutor = tutor,
                 animal = animal,
+                veterinario = veterinario,
                 dataPreferida = data,
                 motivo = request.motivo?.trim()?.takeIf { it.isNotEmpty() },
             ),

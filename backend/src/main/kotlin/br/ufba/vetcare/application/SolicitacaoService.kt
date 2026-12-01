@@ -11,6 +11,7 @@ import br.ufba.vetcare.domain.repository.SolicitacaoAgendamentoRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
+import java.time.format.DateTimeFormatter
 
 /**
  * Aprovação/recusa dos pedidos de agendamento feitos pelo portal do cliente.
@@ -19,6 +20,7 @@ import java.time.Instant
 class SolicitacaoService(
     private val repository: SolicitacaoAgendamentoRepository,
     private val consultaService: ConsultaService,
+    private val notificacaoService: NotificacaoService,
     private val auditoriaService: AuditoriaService,
 ) {
 
@@ -35,7 +37,9 @@ class SolicitacaoService(
     @Transactional
     fun aprovar(id: Long, request: SolicitacaoDecisaoRequest): SolicitacaoResposta {
         val solicitacao = obterPendente(id)
-        val veterinarioId = request.veterinarioId ?: throw RegraNegocioException("Selecione o veterinário.")
+        val veterinarioId = request.veterinarioId
+            ?: solicitacao.veterinario?.id
+            ?: throw RegraNegocioException("Selecione o veterinário.")
         val dataHora = request.dataHora ?: throw RegraNegocioException("Informe a data e o horário.")
         val consulta = consultaService.agendar(
             ConsultaRequest(
@@ -58,6 +62,13 @@ class SolicitacaoService(
             entidadeId = id,
             detalhes = "Consulta ${consulta.id} gerada",
         )
+        notificacaoService.enviarDecisao(
+            tutor = solicitacao.tutor,
+            consulta = solicitacao.consulta,
+            mensagem = "Olá, ${solicitacao.tutor.nome}! O pedido de ${solicitacao.animal.nome} " +
+                "foi confirmado para ${consulta.dataHora.format(FORMATO)} com ${consulta.veterinarioNome}. " +
+                "Se precisar remarcar, responda este e-mail.",
+        )
         return SolicitacaoResposta.de(salva)
     }
 
@@ -74,7 +85,17 @@ class SolicitacaoService(
             entidadeId = id,
             detalhes = motivo,
         )
+        notificacaoService.enviarDecisao(
+            tutor = solicitacao.tutor,
+            mensagem = "Olá, ${solicitacao.tutor.nome}! O pedido de ${solicitacao.animal.nome} " +
+                "não pôde ser atendido. Motivo: ${motivo.trim()}. " +
+                "Você pode enviar um novo pedido pelo portal.",
+        )
         return SolicitacaoResposta.de(salva)
+    }
+
+    companion object {
+        private val FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
     }
 
     private fun obterPendente(id: Long) = repository.findById(id)

@@ -1,5 +1,6 @@
 package br.ufba.vetcare.api
 
+import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.support.IntegrationTestBase
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
@@ -63,6 +64,37 @@ class ClientePetIntegrationTest : IntegrationTestBase() {
                 .header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"nome":"Invasão","especie":"Cão"}"""),
+        ).andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `cliente ve o prontuario do proprio pet`() {
+        val tutor = definirSenhaTutor(criarTutor(cpf = "12345678909"))
+        val animal = criarAnimal(tutor, "Thor")
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        criarConsulta(animal, tutor, vet)
+        val token = loginCliente("12345678909")
+
+        mockMvc.perform(
+            get("/api/cliente/pets/${animal.id}/prontuario")
+                .header("Authorization", bearer(token)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.animal.nome").value("Thor"))
+            .andExpect(jsonPath("$.consultas.length()").value(1))
+            .andExpect(jsonPath("$.tutor.email").value(tutor.email))
+    }
+
+    @Test
+    fun `cliente nao ve prontuario de pet de outro tutor`() {
+        definirSenhaTutor(criarTutor("Tutor A", "12345678909"))
+        val tutorB = criarTutor("Tutor B", "98765432100")
+        val petB = criarAnimal(tutorB, "Bolt")
+        val token = loginCliente("12345678909")
+
+        mockMvc.perform(
+            get("/api/cliente/pets/${petB.id}/prontuario")
+                .header("Authorization", bearer(token)),
         ).andExpect(status().isNotFound)
     }
 }

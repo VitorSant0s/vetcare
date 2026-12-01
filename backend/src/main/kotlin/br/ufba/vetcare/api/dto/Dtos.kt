@@ -651,10 +651,25 @@ data class AlterarSenhaRequest(
     val novaSenha: String = "",
 )
 
+data class VeterinarioPublicoResposta(
+    val id: Long,
+    val nome: String,
+    val especialidade: String?,
+)
+
+data class HorarioDisponivelResposta(
+    val hora: String,
+    val disponivel: Boolean,
+)
+
 data class SolicitacaoRequest(
     @field:jakarta.validation.constraints.NotNull(message = "Selecione o pet")
     @field:jakarta.validation.constraints.Positive(message = "Pet inválido")
     val animalId: Long? = null,
+
+    @field:jakarta.validation.constraints.NotNull(message = "Selecione o veterinário")
+    @field:jakarta.validation.constraints.Positive(message = "Veterinário inválido")
+    val veterinarioId: Long? = null,
 
     @field:jakarta.validation.constraints.NotNull(message = "Informe a data e o horário preferidos")
     val dataPreferida: LocalDateTime? = null,
@@ -687,6 +702,8 @@ data class SolicitacaoResposta(
     val tutorNome: String,
     val animalId: Long,
     val animalNome: String,
+    val veterinarioId: Long? = null,
+    val veterinarioNome: String? = null,
     val dataPreferida: LocalDateTime,
     val motivo: String?,
     val status: String,
@@ -702,6 +719,8 @@ data class SolicitacaoResposta(
             tutorNome = solicitacao.tutor.nome,
             animalId = solicitacao.animal.id ?: 0,
             animalNome = solicitacao.animal.nome,
+            veterinarioId = solicitacao.veterinario?.id,
+            veterinarioNome = solicitacao.veterinario?.nome,
             dataPreferida = solicitacao.dataPreferida,
             motivo = solicitacao.motivo,
             status = solicitacao.status.name,

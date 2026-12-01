@@ -19,7 +19,9 @@ export function LayoutCliente() {
   const [menuAberto, setMenuAberto] = useState(false)
   const menuRef = useRef<HTMLElement>(null)
   const botaoMenuRef = useRef<HTMLButtonElement>(null)
-  const abaAtual = new URLSearchParams(location.search).get('aba') ?? 'inicio'
+  const abaAtual = location.pathname.startsWith('/portal/cliente/pets')
+    ? 'pets'
+    : (new URLSearchParams(location.search).get('aba') ?? 'inicio')
 
   const conteudo = (
     <>
