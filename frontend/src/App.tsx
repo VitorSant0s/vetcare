@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './components/Toast'
@@ -11,43 +12,74 @@ import {
 } from './components/guards'
 import { LayoutRecepcao } from './components/recepcao/LayoutRecepcao'
 import { LoginRecepcao } from './pages/recepcao/LoginRecepcao'
-import { RecepcaoDia } from './pages/recepcao/Dia'
-import { RecepcaoVacinas } from './pages/recepcao/Vacinas'
-import { RecepcaoHistorico } from './pages/recepcao/Historico'
-import { RecepcaoFinanceiro } from './pages/recepcao/Financeiro'
 import { Login } from './pages/Login'
-import { Agenda } from './pages/Agenda'
-import { Tutores } from './pages/Tutores'
-import { Animais } from './pages/Animais'
-import { Usuarios } from './pages/Usuarios'
-import { Veterinarios } from './pages/Veterinarios'
-import { ProntuarioAnimal } from './pages/Prontuario'
-import { Financeiro } from './pages/Financeiro'
-import { Relatorios } from './pages/Relatorios'
-import { Notificacoes } from './pages/Notificacoes'
 import { ClienteAuthProvider } from './context/ClienteAuthContext'
 import { RotaCliente } from './components/cliente/guards'
 import { LayoutCliente } from './components/cliente/LayoutCliente'
 import { ClienteLogin } from './pages/cliente/ClienteLogin'
-import { PortalCliente } from './pages/cliente/PortalCliente'
-import { ProntuarioPet } from './pages/cliente/ProntuarioPet'
 import { Privacidade } from './pages/Privacidade'
 import { NaoEncontrado } from './pages/NaoEncontrado'
-import { Solicitacoes } from './pages/Solicitacoes'
-import { Pacientes } from './pages/Pacientes'
-import { Prontuarios } from './pages/Prontuarios'
-import { AuditoriaPage } from './pages/Auditoria'
-import { Alertas } from './pages/Alertas'
-import { Configuracoes } from './pages/Configuracoes'
-import { PortalAdmin } from './pages/portal/PortalAdmin'
-import { PortalVeterinario } from './pages/portal/PortalVeterinario'
+
+
+const RecepcaoDia = lazy(() => import('./pages/recepcao/Dia').then((m) => ({ default: m.RecepcaoDia })))
+const RecepcaoVacinas = lazy(() =>
+  import('./pages/recepcao/Vacinas').then((m) => ({ default: m.RecepcaoVacinas })),
+)
+const RecepcaoHistorico = lazy(() =>
+  import('./pages/recepcao/Historico').then((m) => ({ default: m.RecepcaoHistorico })),
+)
+const RecepcaoFinanceiro = lazy(() =>
+  import('./pages/recepcao/Financeiro').then((m) => ({ default: m.RecepcaoFinanceiro })),
+)
+const Agenda = lazy(() => import('./pages/Agenda').then((m) => ({ default: m.Agenda })))
+const Tutores = lazy(() => import('./pages/Tutores').then((m) => ({ default: m.Tutores })))
+const Animais = lazy(() => import('./pages/Animais').then((m) => ({ default: m.Animais })))
+const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })))
+const Veterinarios = lazy(() =>
+  import('./pages/Veterinarios').then((m) => ({ default: m.Veterinarios })),
+)
+const ProntuarioAnimal = lazy(() =>
+  import('./pages/Prontuario').then((m) => ({ default: m.ProntuarioAnimal })),
+)
+const Financeiro = lazy(() => import('./pages/Financeiro').then((m) => ({ default: m.Financeiro })))
+const Relatorios = lazy(() => import('./pages/Relatorios').then((m) => ({ default: m.Relatorios })))
+const Notificacoes = lazy(() =>
+  import('./pages/Notificacoes').then((m) => ({ default: m.Notificacoes })),
+)
+const Solicitacoes = lazy(() =>
+  import('./pages/Solicitacoes').then((m) => ({ default: m.Solicitacoes })),
+)
+const Pacientes = lazy(() => import('./pages/Pacientes').then((m) => ({ default: m.Pacientes })))
+const Prontuarios = lazy(() =>
+  import('./pages/Prontuarios').then((m) => ({ default: m.Prontuarios })),
+)
+const AuditoriaPage = lazy(() =>
+  import('./pages/Auditoria').then((m) => ({ default: m.AuditoriaPage })),
+)
+const Alertas = lazy(() => import('./pages/Alertas').then((m) => ({ default: m.Alertas })))
+const Configuracoes = lazy(() =>
+  import('./pages/Configuracoes').then((m) => ({ default: m.Configuracoes })),
+)
+const PortalAdmin = lazy(() =>
+  import('./pages/portal/PortalAdmin').then((m) => ({ default: m.PortalAdmin })),
+)
+const PortalVeterinario = lazy(() =>
+  import('./pages/portal/PortalVeterinario').then((m) => ({ default: m.PortalVeterinario })),
+)
+const PortalCliente = lazy(() =>
+  import('./pages/cliente/PortalCliente').then((m) => ({ default: m.PortalCliente })),
+)
+const ProntuarioPet = lazy(() =>
+  import('./pages/cliente/ProntuarioPet').then((m) => ({ default: m.ProntuarioPet })),
+)
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <Routes>
+          <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted">Carregando…</div>}>
+            <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/privacidade" element={<Privacidade />} />
             <Route path="/recepcao/login" element={<LoginRecepcao />} />
@@ -201,7 +233,8 @@ export default function App() {
               </Route>
             </Route>
             <Route path="*" element={<NaoEncontrado />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
