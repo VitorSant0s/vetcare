@@ -51,6 +51,7 @@ export function LoginRecepcao() {
       previa={PREVIA}
       credito="Foto: Pexels"
       chamada="O balcão em ordem: chegada, espera e alta na mesma tela."
+      posicaoMobile="center 18%"
     >
       <div className="mb-7">
         <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-[13px] font-bold text-brand-700">

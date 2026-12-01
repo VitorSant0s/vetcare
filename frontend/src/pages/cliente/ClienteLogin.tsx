@@ -53,6 +53,7 @@ export function ClienteLogin() {
       previa={PREVIA}
       credito="Foto: Pexels"
       chamada="O histórico do seu pet, sem precisar ligar para a clínica."
+      posicaoMobile="center 40%"
     >
       <div className="mb-7">
         <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-600">
