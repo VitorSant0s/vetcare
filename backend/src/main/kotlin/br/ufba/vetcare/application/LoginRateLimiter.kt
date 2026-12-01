@@ -62,9 +62,21 @@ class LoginRateLimiter(
     }
 
     private fun chave(identificador: String): String {
-        val ip = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)
-            ?.request?.let { request -> request.remoteAddr }
-            ?: "desconhecido"
+        val request = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)
+            ?.request
+        val ip = request?.let(::ipDaRequisicao) ?: "desconhecido"
         return "$ip|${identificador.trim().lowercase()}"
     }
+
+    /**
+     * Atrás do Nginx, remoteAddr é o IP do container do proxy. O primeiro item
+     * de X-Forwarded-For é o cliente real; o Nginx global sobrescreve esse
+     * header, então ele não pode ser falsificado pelo navegador.
+     */
+    private fun ipDaRequisicao(request: HttpServletRequest): String =
+        request.getHeader("X-Forwarded-For")
+            ?.substringBefore(',')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: request.remoteAddr
 }
