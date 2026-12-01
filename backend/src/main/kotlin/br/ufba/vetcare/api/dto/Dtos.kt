@@ -37,6 +37,9 @@ data class LoginRequest(
 
     @field:jakarta.validation.constraints.NotBlank(message = "Informe a senha")
     val senha: String = "",
+
+    /** Quando informado, a tela de login só aceita este perfil. */
+    val perfilEsperado: Perfil? = null,
 )
 
 data class LoginResponse(

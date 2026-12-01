@@ -6,6 +6,7 @@ import type {
   Consulta,
   ErroApi,
   PageResponse,
+  Perfil,
   PreviaNotificacao,
   HorarioDisponivel,
   VeterinarioPublico,
@@ -78,10 +79,10 @@ export function camposDeErro(error: unknown): Record<string, string> {
 }
 
 export const authApi = {
-  login: (email: string, senha: string) =>
+  login: (email: string, senha: string, perfilEsperado?: Perfil) =>
     api.post<{ token: string; tipo: string; expiraEmSegundos: number; usuario: Usuario }>(
       '/auth/login',
-      { email, senha },
+      { email, senha, perfilEsperado },
     ),
   me: () => api.get<Usuario>('/auth/me'),
 }

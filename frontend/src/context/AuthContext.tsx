@@ -9,14 +9,14 @@ import {
 } from 'react'
 import axios from 'axios'
 import { api, authApi } from '../lib/api'
-import type { Usuario } from '../types'
+import type { Perfil, Usuario } from '../types'
 
 const TOKEN_KEY = 'vetcare.token'
 
 interface AuthContexto {
   usuario: Usuario | null
   carregando: boolean
-  entrar: (email: string, senha: string) => Promise<Usuario>
+  entrar: (email: string, senha: string, perfilEsperado?: Perfil) => Promise<Usuario>
   sair: () => void
 }
 
@@ -43,8 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setCarregando(false))
   }, [])
 
-  const entrar = useCallback(async (email: string, senha: string) => {
-    const { data } = await authApi.login(email, senha)
+  const entrar = useCallback(async (email: string, senha: string, perfilEsperado?: Perfil) => {
+    const { data } = await authApi.login(email, senha, perfilEsperado)
+    if (perfilEsperado && data.usuario.perfil !== perfilEsperado) {
+      throw new Error('Seu perfil não pode entrar por esta tela.')
+    }
     localStorage.setItem(TOKEN_KEY, data.token)
     setUsuario(data.usuario)
     return data.usuario

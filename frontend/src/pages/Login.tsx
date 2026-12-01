@@ -38,7 +38,7 @@ export function Login() {
   async function onSubmit(dados: Formulario) {
     setErro('')
     try {
-      await entrar(dados.email, dados.senha)
+      await entrar(dados.email, dados.senha, 'ADMINISTRADOR')
       navigate('/portal', { replace: true })
     } catch (error) {
       setErro(mensagemDeErro(error))
@@ -59,7 +59,7 @@ export function Login() {
         </div>
         <h1 className="text-[26px] leading-none font-bold tracking-[-0.035em]">Acesse a clínica</h1>
         <p className="mt-2 text-[13px] text-muted">
-          Entre com o e-mail cadastrado pela recepção.
+          Entre com o e-mail de administrador da clínica.
         </p>
       </div>
 
@@ -110,7 +110,25 @@ export function Login() {
 
       <div className="mt-6 space-y-1.5 text-center text-[11.5px] text-muted">
         <p>
-          É cliente da clínica?{' '}
+          É da recepção?{' '}
+          <a
+            href="/recepcao/login"
+            className="font-medium text-brand-700 underline underline-offset-2"
+          >
+            Abrir a recepção
+          </a>
+        </p>
+        <p>
+          É veterinário?{' '}
+          <a
+            href="/veterinario/login"
+            className="font-medium text-brand-700 underline underline-offset-2"
+          >
+            Acessar o portal do veterinário
+          </a>
+        </p>
+        <p>
+          É cliente?{' '}
           <a
             href="/cliente/login"
             className="font-medium text-brand-700 underline underline-offset-2"

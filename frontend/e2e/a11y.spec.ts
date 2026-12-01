@@ -39,6 +39,12 @@ test('login da recepção sem violações graves de acessibilidade', async ({ pa
   await semViolacoesGraves(page)
 })
 
+test('login do veterinário sem violações graves de acessibilidade', async ({ page }) => {
+  await page.goto('/veterinario/login')
+  await expect(page.getByRole('heading', { name: /portal do veterinário/i })).toBeVisible()
+  await semViolacoesGraves(page)
+})
+
 test('política de privacidade sem violações graves de acessibilidade', async ({ page }) => {
   await page.goto('/privacidade')
   await expect(page.getByRole('heading', { name: /política de privacidade e lgpd/i })).toBeVisible()

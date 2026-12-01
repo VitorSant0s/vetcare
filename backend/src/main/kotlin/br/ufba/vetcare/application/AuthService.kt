@@ -4,6 +4,7 @@ import br.ufba.vetcare.api.dto.LoginRequest
 import br.ufba.vetcare.api.dto.LoginResponse
 import br.ufba.vetcare.api.dto.UsuarioResposta
 import br.ufba.vetcare.application.exception.AutenticacaoException
+import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.domain.repository.UsuarioRepository
 import br.ufba.vetcare.infrastructure.security.JwtService
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -43,6 +44,16 @@ class AuthService(
         if (!usuario.ativo) {
             throw AutenticacaoException("Usuário inativo. Procure um administrador.")
         }
+        if (request.perfilEsperado != null && usuario.perfil != request.perfilEsperado) {
+            auditoriaService.registrar(
+                acao = "LOGIN_PERFIL_NEGADO",
+                entidade = "Usuario",
+                entidadeId = usuario.id,
+                detalhes = "Tentativa de login na entrada de ${request.perfilEsperado}",
+                usuarioEmail = usuario.email,
+            )
+            throw AutenticacaoException(mensagemEntrada(request.perfilEsperado))
+        }
         rateLimiter.limpar(request.email)
         auditoriaService.registrar(
             acao = "LOGIN_SUCESSO",
@@ -55,6 +66,12 @@ class AuthService(
             expiraEmSegundos = jwtService.expiracaoEmSegundos(),
             usuario = UsuarioResposta.de(usuario),
         )
+    }
+
+    private fun mensagemEntrada(perfil: Perfil): String = when (perfil) {
+        Perfil.ADMINISTRADOR -> "Este acesso é exclusivo de administradores."
+        Perfil.RECEPCIONISTA -> "Use a entrada da recepção."
+        Perfil.VETERINARIO -> "Use a entrada do veterinário."
     }
 
     @Transactional

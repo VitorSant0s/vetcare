@@ -41,6 +41,36 @@ class AuthIntegrationTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `login em tela de administrador recusa outro perfil`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+
+        mockMvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"email":"recepcao@teste.com","senha":"Senha@123","perfilEsperado":"ADMINISTRADOR"}""",
+                ),
+        )
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.mensagem").value("Este acesso é exclusivo de administradores."))
+    }
+
+    @Test
+    fun `login na tela do proprio perfil e aceito`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+
+        mockMvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """{"email":"recepcao@teste.com","senha":"Senha@123","perfilEsperado":"RECEPCIONISTA"}""",
+                ),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.usuario.perfil").value("RECEPCIONISTA"))
+    }
+
+    @Test
     fun `usuario inativo nao autentica`() {
         criarUsuario("inativo@teste.com", Perfil.RECEPCIONISTA, ativo = false)
 

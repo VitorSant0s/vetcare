@@ -12,6 +12,7 @@ import {
 } from './components/guards'
 import { LayoutRecepcao } from './components/recepcao/LayoutRecepcao'
 import { LoginRecepcao } from './pages/recepcao/LoginRecepcao'
+import { LoginVeterinario } from './pages/veterinario/LoginVeterinario'
 import { Login } from './pages/Login'
 import { ClienteAuthProvider } from './context/ClienteAuthContext'
 import { RotaCliente } from './components/cliente/guards'
@@ -83,6 +84,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/privacidade" element={<Privacidade />} />
             <Route path="/recepcao/login" element={<LoginRecepcao />} />
+            <Route path="/veterinario/login" element={<LoginVeterinario />} />
             <Route element={<RotaRecepcao />}>
               <Route element={<LayoutRecepcao />}>
                 <Route path="/recepcao" element={<RecepcaoDia />} />

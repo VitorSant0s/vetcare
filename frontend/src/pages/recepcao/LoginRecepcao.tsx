@@ -38,7 +38,7 @@ export function LoginRecepcao() {
   async function onSubmit(dados: Formulario) {
     setErro('')
     try {
-      await entrar(dados.email, dados.senha)
+      await entrar(dados.email, dados.senha, 'RECEPCIONISTA')
       navigate('/recepcao', { replace: true })
     } catch (error) {
       setErro(mensagemDeErro(error))
@@ -112,9 +112,18 @@ export function LoginRecepcao() {
 
       <div className="mt-6 space-y-1.5 text-center text-[11.5px] text-muted">
         <p>
-          É administrador ou veterinário?{' '}
+          É administrador?{' '}
           <a href="/login" className="font-medium text-brand-700 underline underline-offset-2">
             Acessar o sistema
+          </a>
+        </p>
+        <p>
+          É veterinário?{' '}
+          <a
+            href="/veterinario/login"
+            className="font-medium text-brand-700 underline underline-offset-2"
+          >
+            Acessar o portal do veterinário
           </a>
         </p>
         <p>
