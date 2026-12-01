@@ -15,6 +15,12 @@ target/
 
 # Logs e artefatos
 *.log
+
+# Banco SQLite local
+*.db
+*.db-wal
+*.db-shm
+backend/data/
 .DS_Store
 coverage/
 

@@ -3,5 +3,9 @@ target/
 *.log
 .env
 .env.*
+data/
+*.db
+*.db-wal
+*.db-shm
 .git
 .idea

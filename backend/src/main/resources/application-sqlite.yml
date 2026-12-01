@@ -1,0 +1,24 @@
+# Banco local em arquivo, usado na EC2 para dispensar o container Postgres.
+# Ative com: SPRING_PROFILES_ACTIVE=sqlite
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:sqlite:./data/vetcare.db?journal_mode=WAL&busy_timeout=5000&foreign_keys=on}
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: none
+  flyway:
+    locations: classpath:db/migration/sqlite
+  cache:
+    type: simple
+
+management:
+  health:
+    redis:
+      enabled: false

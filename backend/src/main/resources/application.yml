@@ -19,6 +19,8 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+    # Migrations específicas do banco padrão (Postgres) e do H2 nos testes.
+    locations: classpath:db/migration/postgres
   data:
     redis:
       host: ${REDIS_HOST:localhost}

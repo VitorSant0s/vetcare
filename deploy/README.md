@@ -30,9 +30,8 @@ No `.env` da EC2:
 # obrigatório: segredo estável, 32+ caracteres
 JWT_SECRET=uma-frase-longa-e-aleatoria-com-mais-de-32-caracteres
 
-DB_NAME=vetcare
-DB_USER=vetcare
-DB_PASSWORD=troque-esta-senha
+# O banco é SQLite, em um volume Docker. Não precisa de Postgres na EC2.
+# DB_URL padrão do compose: jdbc:sqlite:/data/vetcare.db (WAL + busy_timeout)
 
 ADMIN_EMAIL=admin@seudominio.com
 ADMIN_PASSWORD=uma-senha-forte
@@ -98,8 +97,22 @@ docker image prune -f
 - O build do back-end acontece dentro do Docker (não precisa de JDK na EC2).
 - O front-end é compilado e servido por Nginx, com proxy de `/api` para o
   back-end.
-- Postgres e Redis não publicam portas no host; ficam só na rede interna.
+- O banco é um arquivo SQLite no volume `vetcare_data`, montado em `/data`.
 - Se o `JWT_SECRET` não estiver definido, o deploy falha com mensagem clara.
+
+### Backup do SQLite
+
+O arquivo fica no volume `vetcare-prod_vetcare_data`. Para copiar uma versão
+consistente (com WAL), use o backup online do SQLite:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend \
+  sh -c 'apk add --no-cache sqlite >/dev/null && sqlite3 /data/vetcare.db ".backup /data/backup.db"'
+docker compose -f docker-compose.prod.yml cp backend:/data/backup.db ./vetcare-backup.db
+```
+
+O banco é criado vazio na primeira subida: os dados de demonstração do
+Postgres local não são migrados automaticamente.
 
 ## 5. Primeira subida manual (opcional)
 

@@ -73,7 +73,7 @@ As rotas também são protegidas no front-end e as permissões são revalidadas 
 
 - **Back-end:** Kotlin 2.3, Spring Boot 4.1, Spring Security (JWT), Spring Data JPA, Flyway, PostgreSQL, Redis, Springdoc OpenAPI
 - **Front-end:** React 19, TypeScript, Vite, Tailwind CSS 4, React Router, React Hook Form + Zod, Axios
-- **Infraestrutura:** Docker Compose (PostgreSQL 16 e Redis 7)
+- **Infraestrutura:** Docker Compose (PostgreSQL 16 e Redis 7 em desenvolvimento; SQLite em produção)
 - **Testes:** JUnit 5 + MockMvc (back-end) e Vitest + Testing Library (front-end)
 
 ## Arquitetura
@@ -129,6 +129,15 @@ docker compose up -d
 
 Isso inicia PostgreSQL em `127.0.0.1:5432` (banco/usuário/senha: `vetcare`) e Redis em
 `127.0.0.1:6379`. As portas ficam restritas à máquina local.
+
+Para rodar sem Postgres/Redis, use o perfil SQLite (banco em arquivo, cache simples):
+
+```bash
+make api-sqlite
+```
+
+O banco fica em `backend/data/vetcare.db` e as migrations ficam em
+`backend/src/main/resources/db/migration/sqlite`. Esse é o modo usado na EC2.
 
 ### 3. Subir o back-end
 
