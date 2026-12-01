@@ -1,5 +1,8 @@
 # ADR-18 — LGPD e endurecimento de segurança
 
+> **Complemento:** a identificação do IP real atrás do proxy e o rate limit por cliente estão na
+> [ADR-25](ADR-25-ip-real-rate-limit.md).
+
 ## Contexto
 
 O VetCare trata dados pessoais de tutores e dados clínicos de animais, além de informações
@@ -34,7 +37,7 @@ roubadas.
 
 ## Status
 
-Aceita.
+Aceita, complementada pela [ADR-25](ADR-25-ip-real-rate-limit.md).
 
 ## Consequências
 

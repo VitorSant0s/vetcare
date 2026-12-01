@@ -88,7 +88,7 @@ backend/src/main/kotlin/br/ufba/vetcare/
 └── infrastructure/   segurança (JWT), persistência e integrações
 ```
 
-Decisões arquiteturais da Etapa 1 preservadas: JWT (ADR-03), PostgreSQL (ADR-04), auditoria dedicada (ADR-05), cache Redis para agenda e prontuário (ADR-08/ADR-19) e health-check (ADR-09).
+Decisões arquiteturais da Etapa 1 preservadas: JWT (ADR-03), PostgreSQL no desenvolvimento e SQLite na produção (ADR-04/ADR-22), auditoria dedicada (ADR-05), Redis no desenvolvimento e cache simples na produção (ADR-08/ADR-19/ADR-22) e health-check (ADR-09).
 
 ### Desvios registrados
 
@@ -99,10 +99,20 @@ Decisões arquiteturais da Etapa 1 preservadas: JWT (ADR-03), PostgreSQL (ADR-04
 - [ADR-13 — Atributos profissionais na entidade Usuário](docs/adr/ADR-13-atributos-profissionais-usuario.md)
 - [ADR-14 — Atendimento como elo entre consulta, prontuário e prescrição](docs/adr/ADR-14-atendimento-prontuario.md)
 - [ADR-15 — Notificações por caixa de saída com canal simulado](docs/adr/ADR-15-notificacoes-canal-simulado.md)
-- [ADR-16 — Portal do cliente com autenticação por CPF](docs/adr/ADR-16-portal-cliente.md)
+- [ADR-16 — Portal do cliente com autenticação por CPF](docs/adr/ADR-16-portal-cliente.md) — atualizada pela ADR-21
 - [ADR-17 — Remoção de dados de demonstração e envio real por SMTP](docs/adr/ADR-17-remocao-de-mocks.md)
-- [ADR-18 — LGPD e endurecimento de segurança](docs/adr/ADR-18-lgpd-seguranca.md)
+- [ADR-18 — LGPD e endurecimento de segurança](docs/adr/ADR-18-lgpd-seguranca.md) — complementada pela ADR-25
 - [ADR-19 — Cache de prontuário com auditoria preservada](docs/adr/ADR-19-cache-prontuario.md)
+- [ADR-20 — Área operacional da recepção, triagem e alertas](docs/adr/ADR-20-area-recepcao-triagem.md)
+- [ADR-21 — Evolução do portal do cliente: veterinário, horários e prontuário](docs/adr/ADR-21-portal-cliente-agendamento-prontuario.md)
+- [ADR-22 — SQLite em produção e separação das migrations](docs/adr/ADR-22-sqlite-producao.md)
+- [ADR-24 — Entradas de login separadas por perfil](docs/adr/ADR-24-login-por-perfil.md)
+- [ADR-25 — IP real do cliente atrás do proxy e rate limit](docs/adr/ADR-25-ip-real-rate-limit.md)
+- [ADR-26 — Design system e componentes compartilhados](docs/adr/ADR-26-design-system.md)
+- [ADR-27 — Desempenho do front-end](docs/adr/ADR-27-performance-frontend.md)
+
+A ADR-23 (Nginx global e deploy na EC2) não foi registrada por decisão do time; a numeração foi
+mantida para preservar a sequência.
 
 ## Como rodar
 

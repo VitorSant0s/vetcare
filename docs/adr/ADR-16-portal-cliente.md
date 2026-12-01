@@ -1,5 +1,9 @@
 # ADR-16 — Portal do cliente com autenticação por CPF e aprovação de agendamento
 
+> **Atualização:** as decisões de escolha do veterinário, agendamento por horários e acesso ao
+> prontuário completo somente leitura foram revisadas na
+> [ADR-21](ADR-21-portal-cliente-agendamento-prontuario.md).
+
 ## Contexto
 
 A clínica já possui o cadastro de tutores, mas eles não autenticavam no sistema. A Sprint 5
@@ -29,7 +33,8 @@ e qual o limite de autonomia do cliente sobre os pets.
 
 ## Status
 
-Aceita.
+Aceita, com as decisões de agendamento e prontuário revisadas pela
+[ADR-21](ADR-21-portal-cliente-agendamento-prontuario.md).
 
 ## Consequências
 
