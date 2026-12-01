@@ -63,4 +63,8 @@ interface ConsultaRepository : JpaRepository<Consulta, Long> {
 
     @EntityGraph(attributePaths = ["animal", "tutor", "veterinario"])
     override fun findAll(): List<Consulta>
+
+    @EntityGraph(attributePaths = ["animal", "tutor", "veterinario"])
+    @Query("select c from Consulta c where c.etapa is not null and c.etapaEm is not null")
+    fun listarComEtapa(): List<Consulta>
 }

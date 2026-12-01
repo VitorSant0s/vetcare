@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -20,9 +20,9 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
-import { mensagemDeErro, prontuarioApi, vacinacoesApi } from '../lib/api'
+import { consultasApi, mensagemDeErro, prontuarioApi, vacinacoesApi } from '../lib/api'
 import { formatarData, formatarDataHora, idade, hojeIso, statusProximaDose } from '../lib/format'
-import type { CompartilhamentoProntuario, Prontuario } from '../types'
+import type { CompartilhamentoProntuario, Consulta, Prontuario } from '../types'
 import {
   Badge,
   Botao,
@@ -58,15 +58,29 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
   const { usuario } = useAuth()
   const { mostrar } = useToast()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const naRecepcao = pathname.startsWith('/recepcao')
+  const rotaVoltar = compartilhado
+    ? '/prontuarios'
+    : naRecepcao
+      ? '/recepcao'
+      : usuario?.perfil === 'VETERINARIO'
+        ? '/pacientes'
+        : '/animais'
   const id = Number(animalId)
   const podeExcluirVacina =
     !compartilhado && (usuario?.perfil === 'ADMINISTRADOR' || usuario?.perfil === 'VETERINARIO')
   const podeCompartilhar = !compartilhado && usuario?.perfil === 'VETERINARIO'
 
   const [dados, setDados] = useState<Prontuario | null>(null)
-  const [aba, setAba] = useState<'atendimentos' | 'vacinas' | 'consultas'>('atendimentos')
+  const [aba, setAba] = useState<'atendimentos' | 'vacinas' | 'consultas'>(() =>
+    pathname.startsWith('/recepcao') ? 'consultas' : 'atendimentos',
+  )
   const [carregando, setCarregando] = useState(true)
   const [modalAberto, setModalAberto] = useState(false)
+  const [cancelando, setCancelando] = useState<Consulta | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [processando, setProcessando] = useState(false)
   const [excluindo, setExcluindo] = useState<{ id: number; tipo: string } | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erroApi, setErroApi] = useState('')
@@ -133,6 +147,29 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
     }
   }
 
+  function podeCancelar(consulta: Consulta) {
+    return (
+      consulta.status === 'AGENDADA' &&
+      (usuario?.perfil !== 'VETERINARIO' || consulta.veterinarioId === usuario?.id)
+    )
+  }
+
+  async function confirmarCancelamento() {
+    if (!cancelando) return
+    setProcessando(true)
+    try {
+      await consultasApi.cancelar(cancelando.id, motivo)
+      mostrar('Consulta cancelada e horário liberado.')
+      setCancelando(null)
+      setMotivo('')
+      await carregar()
+    } catch (error) {
+      mostrar(mensagemDeErro(error), 'erro')
+    } finally {
+      setProcessando(false)
+    }
+  }
+
   async function salvarVacina(dadosForm: Formulario) {
     setSalvando(true)
     setErroApi('')
@@ -185,7 +222,7 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
         <Vazio
           titulo="Prontuário não encontrado"
           descricao="O animal informado não existe ou foi removido."
-          acao={<Botao onClick={() => navigate('/animais')}>Voltar para animais</Botao>}
+          acao={<Botao onClick={() => navigate(rotaVoltar)}>Voltar</Botao>}
         />
       </Cartao>
     )
@@ -200,7 +237,7 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Link
-            to={compartilhado ? '/prontuarios' : usuario?.perfil === 'VETERINARIO' ? '/pacientes' : '/animais'}
+            to={rotaVoltar}
             className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50"
             aria-label="Voltar"
           >
@@ -223,7 +260,7 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
               <Share2 className="h-4 w-4" /> Compartilhar prontuário
             </Botao>
           )}
-          {!compartilhado && (
+          {!compartilhado && !naRecepcao && (
             <Botao onClick={() => { setErroApi(''); reset(vazio); setModalAberto(true) }}>
               <Syringe className="h-4 w-4" /> Registrar vacina
             </Botao>
@@ -238,25 +275,29 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Cartao className="flex items-center gap-3 p-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-            <ClipboardList className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Atendimentos</p>
-            <p className="text-xl font-semibold text-slate-900">{dados.atendimentos.length}</p>
-          </div>
-        </Cartao>
-        <Cartao className="flex items-center gap-3 p-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
-            <Syringe className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Vacinas</p>
-            <p className="text-xl font-semibold text-slate-900">{dados.vacinacoes.length}</p>
-          </div>
-        </Cartao>
+      <div className={naRecepcao ? 'grid gap-3 sm:max-w-xs' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4'}>
+        {!naRecepcao && (
+          <Cartao className="flex items-center gap-3 p-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <ClipboardList className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Atendimentos</p>
+              <p className="text-xl font-semibold text-slate-900">{dados.atendimentos.length}</p>
+            </div>
+          </Cartao>
+        )}
+        {!naRecepcao && (
+          <Cartao className="flex items-center gap-3 p-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <Syringe className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Vacinas</p>
+              <p className="text-xl font-semibold text-slate-900">{dados.vacinacoes.length}</p>
+            </div>
+          </Cartao>
+        )}
         <Cartao className="flex items-center gap-3 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
             <CalendarDays className="h-5 w-5" />
@@ -266,25 +307,29 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
             <p className="text-xl font-semibold text-slate-900">{dados.consultas.length}</p>
           </div>
         </Cartao>
-        <Cartao className="flex items-center gap-3 p-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-            <Pill className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Próxima dose</p>
-            <p className="text-sm font-semibold text-slate-900">{statusProximaDose(proxima?.proximaDose).texto}</p>
-          </div>
-        </Cartao>
+        {!naRecepcao && (
+          <Cartao className="flex items-center gap-3 p-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+              <Pill className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Próxima dose</p>
+              <p className="text-sm font-semibold text-slate-900">{statusProximaDose(proxima?.proximaDose).texto}</p>
+            </div>
+          </Cartao>
+        )}
       </div>
 
       <Cartao>
         <div className="flex gap-1 border-b border-slate-100 px-4 pt-3">
           {(
-            [
-              ['atendimentos', `Atendimentos (${dados.atendimentos.length})`],
-              ['vacinas', `Vacinas (${dados.vacinacoes.length})`],
-              ['consultas', `Consultas (${dados.consultas.length})`],
-            ] as const
+            naRecepcao
+              ? ([['consultas', `Consultas (${dados.consultas.length})`]] as const)
+              : ([
+                  ['atendimentos', `Atendimentos (${dados.atendimentos.length})`],
+                  ['vacinas', `Vacinas (${dados.vacinacoes.length})`],
+                  ['consultas', `Consultas (${dados.consultas.length})`],
+                ] as const)
           ).map(([chave, rotulo]) => (
             <button
               key={chave}
@@ -437,17 +482,35 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
                         <UserRound className="h-3 w-3" /> {consulta.tutorNome}
                       </p>
                     </div>
-                    <Badge
-                      tom={
-                        consulta.status === 'AGENDADA'
-                          ? 'verde'
+                    <div className="flex items-center gap-2">
+                      {podeCancelar(consulta) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCancelando(consulta)
+                            setMotivo('')
+                          }}
+                          className="rounded-full px-2.5 py-1 text-[11.5px] font-medium text-alerta transition-colors hover:bg-[#f8ecea]"
+                        >
+                          Cancelar
+                        </button>
+                      )}
+                      <Badge
+                        tom={
+                          consulta.status === 'AGENDADA'
+                            ? 'verde'
+                            : consulta.status === 'CANCELADA'
+                              ? 'vermelho'
+                              : 'azul'
+                        }
+                      >
+                        {consulta.status === 'AGENDADA'
+                          ? 'Agendada'
                           : consulta.status === 'CANCELADA'
-                            ? 'vermelho'
-                            : 'azul'
-                      }
-                    >
-                      {consulta.status}
-                    </Badge>
+                            ? 'Cancelada'
+                            : 'Realizada'}
+                      </Badge>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -547,6 +610,44 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
         ) : (
           <p className="text-sm text-slate-500">Gerando código...</p>
         )}
+      </Modal>
+
+      <Modal
+        aberto={!!cancelando}
+        onFechar={() => setCancelando(null)}
+        titulo="Cancelar consulta"
+        descricao={
+          cancelando
+            ? `${cancelando.animalNome}, ${formatarDataHora(cancelando.dataHora)}, ${cancelando.veterinarioNome}`
+            : undefined
+        }
+        largura="max-w-md"
+      >
+        <div className="space-y-4">
+          <Campo label="Motivo do cancelamento (opcional)">
+            <Entrada
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Ex.: tutor não compareceu"
+              maxLength={300}
+            />
+          </Campo>
+          <p className="rounded-lg border-l-[3px] border-atencao bg-[#faf1e2] px-3 py-2 text-[12.5px] text-[#6b4a05]">
+            O horário ficará livre para um novo agendamento e a ação será registrada na auditoria.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Botao variante="contorno" onClick={() => setCancelando(null)}>
+              Voltar
+            </Botao>
+            <Botao
+              variante="perigo"
+              onClick={confirmarCancelamento}
+              carregando={processando}
+            >
+              Confirmar cancelamento
+            </Botao>
+          </div>
+        </div>
       </Modal>
     </div>
   )

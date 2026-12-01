@@ -1,9 +1,12 @@
 import axios from 'axios'
 import type {
+  Alerta,
+  EtapaTriagem,
   Animal,
   Consulta,
   ErroApi,
   PageResponse,
+  PreviaNotificacao,
   Tutor,
   Usuario,
   Veterinario,
@@ -45,8 +48,13 @@ api.interceptors.response.use(
     const url: string = error.config?.url ?? ''
     if (status === 401 && !url.includes('/auth/login')) {
       localStorage.removeItem(TOKEN_KEY)
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.assign('/login')
+      const naRecepcao = window.location.pathname.startsWith('/recepcao')
+      const destino = naRecepcao ? '/recepcao/login' : '/login'
+      const jaNoLogin =
+        window.location.pathname.startsWith('/login') ||
+        window.location.pathname.startsWith('/recepcao/login')
+      if (!jaNoLogin) {
+        window.location.assign(destino)
       }
     }
     return Promise.reject(error)
@@ -121,6 +129,7 @@ export interface AnimalPayload {
 }
 
 export const animaisApi = {
+  buscar: (id: number) => api.get<Animal>(`/animais/${id}`),
   listar: (termo?: string, page = 0, size = 20) =>
     api.get<PageResponse<Animal>>('/animais', { params: { termo, page, size } }),
   porTutor: (tutorId: number) => api.get<Animal[]>(`/animais/por-tutor/${tutorId}`),
@@ -140,9 +149,13 @@ export interface ConsultaPayload {
 export const consultasApi = {
   listar: (inicio: string, fim: string, veterinarioId?: number) =>
     api.get<Consulta[]>('/consultas', { params: { inicio, fim, veterinarioId } }),
+  porAnimal: (animalId: number) => api.get<Consulta[]>(`/consultas/por-animal/${animalId}`),
+  porTutor: (tutorId: number) => api.get<Consulta[]>(`/consultas/por-tutor/${tutorId}`),
   criar: (payload: ConsultaPayload) => api.post<Consulta>('/consultas', payload),
   cancelar: (id: number, motivo?: string) =>
     api.post<Consulta>(`/consultas/${id}/cancelar`, { motivo }),
+  definirEtapa: (id: number, etapa: EtapaTriagem | null) =>
+    api.patch<Consulta>(`/consultas/${id}/etapa`, { etapa }),
 }
 
 export interface VeterinarioPayload {
@@ -237,6 +250,7 @@ export const relatoriosApi = {
 
 export const notificacoesApi = {
   listar: () => api.get<Notificacao[]>('/notificacoes'),
+  previa: () => api.get<PreviaNotificacao>('/notificacoes/preview'),
   processar: () => api.post<{ geradas: number; enviadas: number }>('/notificacoes/processar'),
 }
 
@@ -331,4 +345,18 @@ export const bloqueiosApi = {
   criar: (data: string, motivo: string) =>
     api.post<BloqueioAgenda>('/veterinarios/me/bloqueios', { data, motivo }),
   excluir: (data: string) => api.delete(`/veterinarios/me/bloqueios/${data}`),
+}
+
+export const alertasApi = {
+  listar: () => api.get<Alerta[]>('/alertas'),
+  contarNaoLidos: () => api.get<{ naoLidos: number }>('/alertas/nao-lidos/contagem'),
+  ler: (id: number) => api.post<Alerta>(`/alertas/${id}/ler`),
+  lerTodos: () => api.post<{ lidos: number }>('/alertas/ler-todos'),
+  avaliar: () => api.post<{ criados: number }>('/alertas/avaliar'),
+}
+
+export const configuracoesApi = {
+  alertaEspera: () => api.get<{ minutos: number }>('/configuracoes/alerta-espera'),
+  definirAlertaEspera: (minutos: number) =>
+    api.put<{ minutos: number }>('/configuracoes/alerta-espera', { minutos }),
 }

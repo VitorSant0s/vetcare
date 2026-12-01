@@ -71,11 +71,15 @@ abstract class IntegrationTestBase {
         ),
     )
 
-    protected fun criarTutor(nome: String = "Tutor Teste", cpf: String = "11144477735"): Tutor = tutores.save(
+    protected fun criarTutor(
+        nome: String = "Tutor Teste",
+        cpf: String = "11144477735",
+        email: String = "tutor@teste.com",
+    ): Tutor = tutores.save(
         Tutor(
             nome = nome,
             cpf = cpf,
-            email = "tutor@teste.com",
+            email = email,
             telefone = "(71) 99999-0000",
             endereco = "Rua Teste, 1",
         ),

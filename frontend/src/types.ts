@@ -52,6 +52,8 @@ export interface Veterinario {
   criadoEm: string
 }
 
+export type EtapaTriagem = 'CHEGOU' | 'AGUARDANDO' | 'ATENDENDO' | 'PRONTO'
+
 export interface Consulta {
   id: number
   animalId: number
@@ -62,9 +64,47 @@ export interface Consulta {
   veterinarioNome: string
   dataHora: string
   status: 'AGENDADA' | 'CANCELADA' | 'REALIZADA'
+  etapa?: EtapaTriagem | null
+  etapaEm?: string | null
   observacoes?: string | null
   motivoCancelamento?: string | null
   canceladaEm?: string | null
+}
+
+export interface Alerta {
+  id: number
+  consultaId: number
+  animalNome: string
+  tutorNome: string
+  etapa: EtapaTriagem
+  mensagem: string
+  criadoEm: string
+  lido: boolean
+  lidoEm?: string | null
+}
+
+export interface EventoPrevisto {
+  tipo: 'CONSULTA' | 'VACINA'
+  texto: string
+  origem: 'NOVO' | 'FILA'
+}
+
+export interface GrupoNotificacao {
+  tutorId: number
+  tutorNome: string
+  destinatario: string
+  assunto: string
+  corpo: string
+  eventos: EventoPrevisto[]
+  novos: number
+  naFila: number
+}
+
+export interface PreviaNotificacao {
+  grupos: GrupoNotificacao[]
+  totalNovos: number
+  totalNaFila: number
+  totalEnvios: number
 }
 
 export interface PageResponse<T> {
@@ -191,6 +231,7 @@ export interface Notificacao {
   erro?: string | null
   criadoEm: string
   enviadoEm?: string | null
+  lote?: string | null
 }
 
 export interface SolicitacaoAgendamento {

@@ -20,7 +20,7 @@ function renderizarLogin() {
 describe('tela de login', () => {
   it('exibe o formulário de acesso', () => {
     renderizarLogin()
-    expect(screen.getByRole('heading', { name: /acesse sua conta/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /acesse a clínica/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/^e-mail/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/^senha/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument()

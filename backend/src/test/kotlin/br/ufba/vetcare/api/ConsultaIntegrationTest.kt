@@ -5,6 +5,7 @@ import br.ufba.vetcare.support.IntegrationTestBase
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -253,7 +254,7 @@ class ConsultaIntegrationTest : IntegrationTestBase() {
     }
 
     @Test
-    fun `consulta passada nao pode ser cancelada`() {
+    fun `consulta passada ainda aberta pode ser cancelada como falta`() {
         criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
         val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
         val tutor = criarTutor()
@@ -274,6 +275,202 @@ class ConsultaIntegrationTest : IntegrationTestBase() {
                 .header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.status").value("CANCELADA"))
+    }
+
+    @Test
+    fun `recepcionista registra chegada e etapa aparece na agenda`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        val token = login("recepcao@teste.com")
+        val data = LocalDateTime.now().plusDays(1).withHour(8).withMinute(30).withSecond(0).withNano(0)
+        val criada = agendar(token, corpoConsulta(animal.id!!, tutor.id!!, vet.id!!, data))
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.etapa").doesNotExist())
+            .andReturn().response.contentAsString
+        val id = com.jayway.jsonpath.JsonPath.read<Int>(criada, "$.id")
+
+        mockMvc.perform(
+            patch("/api/consultas/$id/etapa")
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"etapa":"CHEGOU"}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.etapa").value("CHEGOU"))
+            .andExpect(jsonPath("$.etapaEm").exists())
+
+        mockMvc.perform(
+            get("/api/consultas")
+                .param("inicio", data.toLocalDate().toString())
+                .param("fim", data.toLocalDate().toString())
+                .header("Authorization", bearer(token)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].etapa").value("CHEGOU"))
+    }
+
+    @Test
+    fun `etapa avanca e pode ser desfeita voltando para a agenda`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        val token = login("recepcao@teste.com")
+        val data = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0)
+        val criada = agendar(token, corpoConsulta(animal.id!!, tutor.id!!, vet.id!!, data))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+        val id = com.jayway.jsonpath.JsonPath.read<Int>(criada, "$.id")
+
+        for (etapa in listOf("CHEGOU", "AGUARDANDO", "ATENDENDO", "PRONTO")) {
+            mockMvc.perform(
+                patch("/api/consultas/$id/etapa")
+                    .header("Authorization", bearer(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"etapa":"$etapa"}"""),
+            )
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.etapa").value(etapa))
+        }
+
+        mockMvc.perform(
+            patch("/api/consultas/$id/etapa")
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.etapa").doesNotExist())
+            .andExpect(jsonPath("$.etapaEm").doesNotExist())
+    }
+
+    @Test
+    fun `veterinario nao pode mudar a etapa de consulta de outro`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        criarUsuario("outro@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        val token = login("recepcao@teste.com")
+        val data = LocalDateTime.now().plusDays(2).withHour(10).withMinute(0).withSecond(0).withNano(0)
+        val criada = agendar(token, corpoConsulta(animal.id!!, tutor.id!!, vet.id!!, data))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+        val id = com.jayway.jsonpath.JsonPath.read<Int>(criada, "$.id")
+
+        mockMvc.perform(
+            patch("/api/consultas/$id/etapa")
+                .header("Authorization", bearer(login("outro@teste.com")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"etapa":"CHEGOU"}"""),
+        ).andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `etapa invalida retorna 400`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        val token = login("recepcao@teste.com")
+        val data = LocalDateTime.now().plusDays(2).withHour(11).withMinute(0).withSecond(0).withNano(0)
+        val criada = agendar(token, corpoConsulta(animal.id!!, tutor.id!!, vet.id!!, data))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+        val id = com.jayway.jsonpath.JsonPath.read<Int>(criada, "$.id")
+
+        mockMvc.perform(
+            patch("/api/consultas/$id/etapa")
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"etapa":"DORMINDO"}"""),
         ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `consulta cancelada nao aceita mudanca de etapa`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        val token = login("recepcao@teste.com")
+        val data = LocalDateTime.now().plusDays(3).withHour(13).withMinute(0).withSecond(0).withNano(0)
+        val criada = agendar(token, corpoConsulta(animal.id!!, tutor.id!!, vet.id!!, data))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+        val id = com.jayway.jsonpath.JsonPath.read<Int>(criada, "$.id")
+
+        mockMvc.perform(
+            post("/api/consultas/$id/cancelar")
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"),
+        ).andExpect(status().isOk)
+
+        mockMvc.perform(
+            patch("/api/consultas/$id/etapa")
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"etapa":"CHEGOU"}"""),
+        ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `recepcao lista historico de consultas do animal`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        consultas.save(
+            br.ufba.vetcare.domain.Consulta(
+                animal = animal,
+                tutor = tutor,
+                veterinario = vet,
+                dataHora = LocalDateTime.now().minusDays(10),
+                horarioAtivo = LocalDateTime.now().minusDays(10),
+                status = br.ufba.vetcare.domain.StatusConsulta.REALIZADA,
+            ),
+        )
+        consultas.save(
+            br.ufba.vetcare.domain.Consulta(
+                animal = animal,
+                tutor = tutor,
+                veterinario = vet,
+                dataHora = LocalDateTime.now().plusDays(1),
+            ),
+        )
+        val token = login("recepcao@teste.com")
+
+        mockMvc.perform(
+            get("/api/consultas/por-animal/${animal.id}")
+                .header("Authorization", bearer(token)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].status").value("AGENDADA"))
+            .andExpect(jsonPath("$[1].status").value("REALIZADA"))
+            .andExpect(jsonPath("$[0].animalNome").value(animal.nome))
+    }
+
+    @Test
+    fun `recepcao lista consultas do tutor para o caixa`() {
+        criarUsuario("recepcao@teste.com", Perfil.RECEPCIONISTA)
+        val vet = criarUsuario("vet@teste.com", Perfil.VETERINARIO)
+        val tutor = criarTutor()
+        val animal = criarAnimal(tutor)
+        val outro = criarAnimal(tutor, nome = "Mel")
+        criarConsulta(animal, tutor, vet, dataHora = LocalDateTime.now().minusDays(2))
+        criarConsulta(outro, tutor, vet, dataHora = LocalDateTime.now().plusDays(1))
+        val token = login("recepcao@teste.com")
+
+        mockMvc.perform(
+            get("/api/consultas/por-tutor/${tutor.id}")
+                .header("Authorization", bearer(token)),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].tutorId").value(tutor.id))
+            .andExpect(jsonPath("$[1].tutorId").value(tutor.id))
     }
 }

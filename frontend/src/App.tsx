@@ -2,7 +2,19 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './components/Toast'
 import { Layout } from './components/Layout'
-import { RedirecionarPortal, RotaPapeis, RotaPerfil, RotaProtegida } from './components/guards'
+import {
+  RedirecionarPortal,
+  RotaPapeis,
+  RotaPerfil,
+  RotaProtegida,
+  RotaRecepcao,
+} from './components/guards'
+import { LayoutRecepcao } from './components/recepcao/LayoutRecepcao'
+import { LoginRecepcao } from './pages/recepcao/LoginRecepcao'
+import { RecepcaoDia } from './pages/recepcao/Dia'
+import { RecepcaoVacinas } from './pages/recepcao/Vacinas'
+import { RecepcaoHistorico } from './pages/recepcao/Historico'
+import { RecepcaoFinanceiro } from './pages/recepcao/Financeiro'
 import { Login } from './pages/Login'
 import { Agenda } from './pages/Agenda'
 import { Tutores } from './pages/Tutores'
@@ -24,8 +36,9 @@ import { Solicitacoes } from './pages/Solicitacoes'
 import { Pacientes } from './pages/Pacientes'
 import { Prontuarios } from './pages/Prontuarios'
 import { AuditoriaPage } from './pages/Auditoria'
+import { Alertas } from './pages/Alertas'
+import { Configuracoes } from './pages/Configuracoes'
 import { PortalAdmin } from './pages/portal/PortalAdmin'
-import { PortalRecepcao } from './pages/portal/PortalRecepcao'
 import { PortalVeterinario } from './pages/portal/PortalVeterinario'
 
 export default function App() {
@@ -36,6 +49,21 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/privacidade" element={<Privacidade />} />
+            <Route path="/recepcao/login" element={<LoginRecepcao />} />
+            <Route element={<RotaRecepcao />}>
+              <Route element={<LayoutRecepcao />}>
+                <Route path="/recepcao" element={<RecepcaoDia />} />
+                <Route path="/recepcao/dia" element={<RecepcaoDia />} />
+                <Route path="/recepcao/tutores" element={<Tutores />} />
+                <Route path="/recepcao/vacinas" element={<RecepcaoVacinas />} />
+                <Route path="/recepcao/solicitacoes" element={<Solicitacoes />} />
+                <Route path="/recepcao/financeiro" element={<RecepcaoFinanceiro />} />
+                <Route
+                  path="/recepcao/animais/:animalId/historico"
+                  element={<RecepcaoHistorico />}
+                />
+              </Route>
+            </Route>
             <Route
               path="/cliente/login"
               element={
@@ -64,14 +92,6 @@ export default function App() {
                   element={
                     <RotaPerfil perfil="ADMINISTRADOR">
                       <PortalAdmin />
-                    </RotaPerfil>
-                  }
-                />
-                <Route
-                  path="/portal/recepcao"
-                  element={
-                    <RotaPerfil perfil="RECEPCIONISTA">
-                      <PortalRecepcao />
                     </RotaPerfil>
                   }
                 />
@@ -142,6 +162,22 @@ export default function App() {
                     <RotaPapeis papeis={['ADMINISTRADOR', 'RECEPCIONISTA']}>
                       <Notificacoes />
                     </RotaPapeis>
+                  }
+                />
+                <Route
+                  path="/alertas"
+                  element={
+                    <RotaPapeis papeis={['ADMINISTRADOR', 'RECEPCIONISTA']}>
+                      <Alertas />
+                    </RotaPapeis>
+                  }
+                />
+                <Route
+                  path="/configuracoes"
+                  element={
+                    <RotaPerfil perfil="ADMINISTRADOR">
+                      <Configuracoes />
+                    </RotaPerfil>
                   }
                 />
                 <Route

@@ -17,6 +17,40 @@ export function RotaProtegida() {  const { usuario, carregando } = useAuth()
   if (!usuario) {
     return <Navigate to="/login" state={{ de: location.pathname }} replace />
   }
+  // A recepção tem porta e casca próprias; não circula pelo layout interno.
+  if (usuario.perfil === 'RECEPCIONISTA') {
+    return <Navigate to="/recepcao" replace />
+  }
+  return <Outlet />
+}
+
+/**
+ * Área da recepção: sessão própria de entrada e perfil restrito.
+ * Administrador pode entrar para dar suporte.
+ */
+export function RotaRecepcao() {
+  const { usuario, carregando } = useAuth()
+
+  if (carregando) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Carregando texto="Validando sessão..." />
+      </div>
+    )
+  }
+  if (!usuario) {
+    return <Navigate to="/recepcao/login" replace />
+  }
+  if (usuario.perfil !== 'RECEPCIONISTA' && usuario.perfil !== 'ADMINISTRADOR') {
+    return (
+      <div className="mx-auto max-w-lg px-6 py-20 text-center">
+        <p className="text-lg font-semibold">Acesso restrito</p>
+        <p className="mt-2 text-sm text-muted">
+          Esta área é da recepção. Use o portal do seu perfil.
+        </p>
+      </div>
+    )
+  }
   return <Outlet />
 }
 
@@ -61,6 +95,7 @@ export function RotaPapeis({ papeis, children }: { papeis: Perfil[]; children: R
 }
 
 export function portalDoPerfil(perfil: Perfil): string {
+  if (perfil === 'RECEPCIONISTA') return '/recepcao'
   return portalPorPerfil[perfil]
 }
 

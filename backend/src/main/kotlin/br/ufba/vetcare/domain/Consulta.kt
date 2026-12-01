@@ -53,6 +53,17 @@ class Consulta(
     @Column(nullable = false, length = 20)
     var status: StatusConsulta = StatusConsulta.AGENDADA,
 
+    /**
+     * Onde o animal está na recepção. Fica nula até a chegada ser registrada.
+     * [etapaEm] guarda quando a etapa mudou, para calcular espera e duração reais.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    var etapa: EtapaTriagem? = null,
+
+    @Column(name = "etapa_em")
+    var etapaEm: Instant? = null,
+
     @Column(length = 500)
     var observacoes: String? = null,
 

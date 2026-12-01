@@ -54,7 +54,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.post('/auth/logout').catch(() => undefined)
     localStorage.removeItem(TOKEN_KEY)
     setUsuario(null)
-    window.location.assign('/login')
+    window.location.assign(
+      window.location.pathname.startsWith('/recepcao') ? '/recepcao/login' : '/login',
+    )
   }, [])
 
   const valor = useMemo(() => ({ usuario, carregando, entrar, sair }), [usuario, carregando, entrar, sair])

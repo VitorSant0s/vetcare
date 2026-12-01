@@ -3,7 +3,10 @@ package br.ufba.vetcare.api
 import br.ufba.vetcare.api.dto.CancelamentoRequest
 import br.ufba.vetcare.api.dto.ConsultaRequest
 import br.ufba.vetcare.api.dto.ConsultaResposta
+import br.ufba.vetcare.api.dto.EtapaRequest
 import br.ufba.vetcare.application.ConsultaService
+import br.ufba.vetcare.application.exception.RegraNegocioException
+import br.ufba.vetcare.domain.EtapaTriagem
 import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.infrastructure.security.UsuarioAutenticado
 import jakarta.validation.Valid
@@ -11,6 +14,7 @@ import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -50,6 +54,14 @@ class ConsultaController(private val service: ConsultaService) {
         return service.buscar(id, filtro)
     }
 
+    @GetMapping("/por-animal/{animalId}")
+    fun listarPorAnimal(@PathVariable animalId: Long): List<ConsultaResposta> =
+        service.listarPorAnimal(animalId)
+
+    @GetMapping("/por-tutor/{tutorId}")
+    fun listarPorTutor(@PathVariable tutorId: Long): List<ConsultaResposta> =
+        service.listarPorTutor(tutorId)
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun agendar(@Valid @RequestBody request: ConsultaRequest): ConsultaResposta = service.agendar(request)
@@ -60,4 +72,20 @@ class ConsultaController(private val service: ConsultaService) {
         @Valid @RequestBody(required = false) request: CancelamentoRequest?,
         @AuthenticationPrincipal usuario: UsuarioAutenticado,
     ): ConsultaResposta = service.cancelar(id, request?.motivo, usuario)
+
+    @PatchMapping("/{id}/etapa")
+    fun definirEtapa(
+        @PathVariable id: Long,
+        @RequestBody request: EtapaRequest,
+        @AuthenticationPrincipal usuario: UsuarioAutenticado,
+    ): ConsultaResposta {
+        val etapa = request.etapa?.trim()?.takeIf { it.isNotEmpty() }?.let { informada ->
+            runCatching { EtapaTriagem.valueOf(informada.uppercase()) }.getOrElse {
+                throw RegraNegocioException(
+                    "Etapa inválida. Use CHEGOU, AGUARDANDO, ATENDENDO ou PRONTO.",
+                )
+            }
+        }
+        return service.definirEtapa(id, etapa, usuario)
+    }
 }

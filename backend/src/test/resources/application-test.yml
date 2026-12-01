@@ -25,6 +25,8 @@ app:
   notificacoes:
     agendamento: false
     canal: TESTE
+  alertas:
+    agendamento: false
 
 logging:
   level:

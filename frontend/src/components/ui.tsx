@@ -12,22 +12,29 @@ import { AlertTriangle, Loader2, Search, X } from 'lucide-react'
 type Variante = 'primario' | 'secundario' | 'contorno' | 'perigo' | 'fantasma'
 
 const variantes: Record<Variante, string> = {
-  primario: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
+  primario: 'bg-brand-600 text-white shadow-[0_1px_2px_rgba(38,48,44,0.12)] hover:bg-brand-700',
   secundario: 'bg-brand-50 text-brand-700 hover:bg-brand-100',
-  contorno: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-  perigo: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
-  fantasma: 'text-slate-600 hover:bg-slate-100',
+  contorno: 'border border-hair bg-white text-ink hover:bg-board',
+  perigo: 'bg-alerta text-white shadow-[0_1px_2px_rgba(38,48,44,0.12)] hover:bg-[#8e4a3f]',
+  fantasma: 'text-muted hover:bg-board hover:text-ink',
+}
+
+const tamanhos = {
+  padrao: 'h-9 px-3.5 text-[13px]',
+  grande: 'h-11 px-4 text-[14px]',
 }
 
 interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: Variante
   carregando?: boolean
+  tamanho?: keyof typeof tamanhos
   children: ReactNode
 }
 
 export function Botao({
   variante = 'primario',
   carregando = false,
+  tamanho = 'padrao',
   className,
   children,
   disabled,
@@ -36,8 +43,9 @@ export function Botao({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition',
-        'disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
+        tamanhos[tamanho],
+        'disabled:cursor-not-allowed disabled:opacity-45',
         variantes[variante],
         className,
       )}
@@ -73,7 +81,7 @@ export function Campo({ label, erro, obrigatorio, children, className }: CampoPr
   return (
     <CampoContext.Provider value={{ id, errorId, erro, obrigatorio }}>
       <label htmlFor={id} className={clsx('block', className)}>
-        <span className="mb-1.5 block text-sm font-medium text-slate-700">
+        <span className="mb-1.5 block text-[12px] font-medium text-muted">
           {label}
           {obrigatorio && (
             <>
@@ -94,7 +102,7 @@ export function Campo({ label, erro, obrigatorio, children, className }: CampoPr
 }
 
 const estiloInput =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-slate-100'
+  'h-9 w-full rounded-lg border border-hair bg-white px-3 text-[13px] text-ink tabular placeholder:text-[#76817c] transition-colors focus:border-brand-500 focus:outline-none focus:ring-0 disabled:bg-board disabled:text-muted'
 
 function atributosDoCampo(campo: CampoContexto | null, id?: string) {
   if (!campo) return {}
@@ -144,7 +152,7 @@ export function Busca({
 }) {
   return (
     <div className="relative w-full sm:max-w-xs">
-      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
       <input
         value={valor}
         onChange={(e) => onChange(e.target.value)}
@@ -163,19 +171,27 @@ export function Badge({
   tom?: 'verde' | 'azul' | 'ambar' | 'vermelho' | 'neutro'
 }) {
   const tons = {
-    verde: 'bg-brand-50 text-brand-700 ring-brand-200',
-    azul: 'bg-sky-50 text-sky-700 ring-sky-200',
-    ambar: 'bg-amber-50 text-amber-700 ring-amber-200',
-    vermelho: 'bg-red-50 text-red-700 ring-red-200',
-    neutro: 'bg-slate-100 text-slate-600 ring-slate-200',
+    verde: 'bg-brand-50 text-brand-700',
+    azul: 'bg-[#eef2f8] text-[#33587f]',
+    ambar: 'bg-[#faf1e2] text-[#7d5a17]',
+    vermelho: 'bg-[#f8ecea] text-[#8e4a3f]',
+    neutro: 'bg-board text-muted',
+  }
+  const marcas = {
+    verde: 'rounded-full bg-brand-500',
+    azul: 'rounded-full bg-info',
+    ambar: 'rounded-full bg-atencao',
+    vermelho: 'rounded-full bg-alerta',
+    neutro: 'rounded-full bg-[#9aa49f]',
   }
   return (
     <span
       className={clsx(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+        'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
         tons[tom],
       )}
     >
+      <i className={clsx('h-[6px] w-[6px] shrink-0', marcas[tom])} aria-hidden="true" />
       {children}
     </span>
   )
@@ -183,7 +199,12 @@ export function Badge({
 
 export function Cartao({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx('rounded-xl border border-slate-200 bg-white shadow-sm', className)}>
+    <div
+      className={clsx(
+        'rounded-xl border border-hair bg-white shadow-[0_1px_2px_rgba(38,48,44,0.04)]',
+        className,
+      )}
+    >
       {children}
     </div>
   )
@@ -201,8 +222,8 @@ export function CabecalhoPagina({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{titulo}</h1>
-        {descricao && <p className="mt-1 text-sm text-slate-500">{descricao}</p>}
+        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.03em]">{titulo}</h1>
+        {descricao && <p className="mt-1 text-[12.5px] text-muted">{descricao}</p>}
       </div>
       {acao}
     </div>
@@ -220,11 +241,11 @@ export function Vazio({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-      <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-        <Search className="h-5 w-5 text-slate-500" />
+      <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+        <Search className="h-4 w-4" />
       </div>
-      <p className="font-medium text-slate-700">{titulo}</p>
-      <p className="max-w-sm text-sm text-slate-500">{descricao}</p>
+      <p className="text-[15px] font-semibold">{titulo}</p>
+      <p className="max-w-sm text-[12.5px] text-muted">{descricao}</p>
       {acao && <div className="mt-3">{acao}</div>}
     </div>
   )
@@ -232,7 +253,7 @@ export function Vazio({
 
 export function Carregando({ texto = 'Carregando...' }: { texto?: string }) {
   return (
-    <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
+    <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-12 text-[12.5px] text-muted">
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       {texto}
     </div>
@@ -308,7 +329,7 @@ export function Modal({
 
   if (!aberto) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/25 p-0 sm:items-center sm:p-4">
       <div
         ref={ref}
         role="dialog"
@@ -316,25 +337,25 @@ export function Modal({
         aria-labelledby={tituloId}
         aria-describedby={descricao ? descricaoId : undefined}
         className={clsx(
-          'max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl',
+          'max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-hair bg-white shadow-[0_24px_60px_-30px_rgba(38,48,44,0.35)] sm:rounded-2xl',
           largura,
         )}
       >
-        <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-hair px-5 py-4">
           <div>
-            <h2 id={tituloId} className="text-lg font-semibold text-slate-900">{titulo}</h2>
-            {descricao && <p id={descricaoId} className="mt-0.5 text-sm text-slate-500">{descricao}</p>}
+            <h2 id={tituloId} className="text-[18px] font-semibold tracking-[-0.02em]">{titulo}</h2>
+            {descricao && <p id={descricaoId} className="mt-0.5 text-[12px] text-muted">{descricao}</p>}
           </div>
           <button
             type="button"
             onClick={onFechar}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="-mt-0.5 grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-board hover:text-ink"
             aria-label="Fechar"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="px-5 py-4">{children}</div>
       </div>
     </div>
   )
@@ -358,10 +379,10 @@ export function Confirmacao({
   return (
     <Modal aberto={aberto} onFechar={onCancelar} titulo={titulo} largura="max-w-md">
       <div className="flex gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50">
-          <AlertTriangle className="h-5 w-5 text-red-600" />
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f8ecea]">
+          <AlertTriangle className="h-4 w-4 text-alerta" />
         </div>
-        <p className="text-sm text-slate-600">{mensagem}</p>
+        <p className="text-[13px] text-muted">{mensagem}</p>
       </div>
       <div className="mt-6 flex justify-end gap-2">
         <Botao variante="contorno" onClick={onCancelar} disabled={carregando}>
@@ -389,7 +410,7 @@ export function Paginacao({
   onProxima: () => void
 }) {
   return (
-    <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 border-t border-hair-soft px-4 py-3 text-[12.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
       <span>
         {totalElementos} {totalElementos === 1 ? 'registro' : 'registros'}
       </span>

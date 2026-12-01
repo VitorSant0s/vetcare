@@ -1,6 +1,7 @@
 package br.ufba.vetcare.api.dto
 
 import br.ufba.vetcare.domain.Animal
+import br.ufba.vetcare.domain.Alerta
 import br.ufba.vetcare.domain.Consulta
 import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.domain.Tutor
@@ -272,6 +273,8 @@ data class ConsultaRequest(
     val observacoes: String? = null,
 )
 
+data class EtapaRequest(val etapa: String? = null)
+
 data class ConsultaResposta(
     val id: Long,
     val animalId: Long,
@@ -282,6 +285,8 @@ data class ConsultaResposta(
     val veterinarioNome: String,
     val dataHora: LocalDateTime,
     val status: String,
+    val etapa: String? = null,
+    val etapaEm: Instant? = null,
     val observacoes: String?,
     val motivoCancelamento: String? = null,
     val canceladaEm: Instant? = null,
@@ -297,6 +302,8 @@ data class ConsultaResposta(
             veterinarioNome = consulta.veterinario.nome,
             dataHora = consulta.dataHora,
             status = consulta.status.name,
+            etapa = consulta.etapa?.name,
+            etapaEm = consulta.etapaEm,
             observacoes = consulta.observacoes,
             motivoCancelamento = consulta.motivoCancelamento,
             canceladaEm = consulta.canceladaEm,
@@ -567,6 +574,7 @@ data class NotificacaoResposta(
     val erro: String?,
     val criadoEm: Instant,
     val enviadoEm: Instant?,
+    val lote: String? = null,
 ) {
     companion object {
         fun de(notificacao: br.ufba.vetcare.domain.Notificacao) = NotificacaoResposta(
@@ -581,6 +589,7 @@ data class NotificacaoResposta(
             erro = notificacao.erro,
             criadoEm = notificacao.criadoEm,
             enviadoEm = notificacao.enviadoEm,
+            lote = notificacao.lote,
         )
     }
 }
@@ -588,6 +597,30 @@ data class NotificacaoResposta(
 data class ProcessamentoNotificacoesResposta(
     val geradas: Int,
     val enviadas: Int,
+)
+
+data class EventoPrevistoResposta(
+    val tipo: String,
+    val texto: String,
+    val origem: String,
+)
+
+data class GrupoNotificacaoResposta(
+    val tutorId: Long,
+    val tutorNome: String,
+    val destinatario: String,
+    val assunto: String,
+    val corpo: String,
+    val eventos: List<EventoPrevistoResposta>,
+    val novos: Int,
+    val naFila: Int,
+)
+
+data class PreviaNotificacaoResposta(
+    val grupos: List<GrupoNotificacaoResposta>,
+    val totalNovos: Int,
+    val totalNaFila: Int,
+    val totalEnvios: Int,
 )
 
 
@@ -781,4 +814,40 @@ data class MeusDadosResposta(
     val pagamentos: List<PagamentoResposta>,
     val solicitacoes: List<SolicitacaoResposta>,
     val notificacoes: List<NotificacaoResposta>,
+)
+
+// ---------- Alertas operacionais e configurações ----------
+
+data class AlertaResposta(
+    val id: Long,
+    val consultaId: Long,
+    val animalNome: String,
+    val tutorNome: String,
+    val etapa: String,
+    val mensagem: String,
+    val criadoEm: Instant,
+    val lido: Boolean,
+    val lidoEm: Instant? = null,
+) : java.io.Serializable {
+    companion object {
+        fun de(alerta: Alerta) = AlertaResposta(
+            id = alerta.id ?: 0,
+            consultaId = alerta.consulta.id ?: 0,
+            animalNome = alerta.consulta.animal.nome,
+            tutorNome = alerta.consulta.tutor.nome,
+            etapa = alerta.etapa.name,
+            mensagem = alerta.mensagem,
+            criadoEm = alerta.criadoEm,
+            lido = alerta.lidoEm != null,
+            lidoEm = alerta.lidoEm,
+        )
+    }
+}
+
+data class AlertaEsperaResposta(val minutos: Int)
+
+data class AlertaEsperaRequest(
+    @field:jakarta.validation.constraints.Min(1, message = "O limite deve ser de pelo menos 1 minuto")
+    @field:jakarta.validation.constraints.Max(240, message = "O limite deve ser de no máximo 240 minutos")
+    val minutos: Int,
 )

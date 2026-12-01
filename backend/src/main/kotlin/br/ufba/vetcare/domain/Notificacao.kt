@@ -60,4 +60,8 @@ class Notificacao(
 
     @Column(name = "enviado_em")
     var enviadoEm: Instant? = null,
+
+    /** Identifica o e-mail que carregou este aviso; vários avisos podem ir no mesmo lote. */
+    @Column(length = 36)
+    var lote: String? = null,
 )

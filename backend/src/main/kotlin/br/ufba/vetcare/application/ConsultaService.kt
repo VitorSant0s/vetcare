@@ -6,6 +6,7 @@ import br.ufba.vetcare.application.exception.ConflitoException
 import br.ufba.vetcare.application.exception.RecursoNaoEncontradoException
 import br.ufba.vetcare.application.exception.RegraNegocioException
 import br.ufba.vetcare.domain.Consulta
+import br.ufba.vetcare.domain.EtapaTriagem
 import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.domain.StatusConsulta
 import br.ufba.vetcare.domain.repository.AnimalRepository
@@ -113,6 +114,19 @@ class ConsultaService(
 
     fun referencia(id: Long): br.ufba.vetcare.domain.Consulta = repository.getReferenceById(id)
 
+    /**
+     * Histórico de consultas de um animal. Usado pela recepção, que não acessa
+     * o prontuário clínico: retorna apenas agenda, veterinário e situação.
+     */
+    @Transactional(readOnly = true)
+    fun listarPorAnimal(animalId: Long): List<ConsultaResposta> =
+        repository.findByAnimalIdOrderByDataHoraDesc(animalId).map(ConsultaResposta::de)
+
+    /** Consultas de um tutor, usadas no caixa para escolher o que está sendo pago. */
+    @Transactional(readOnly = true)
+    fun listarPorTutor(tutorId: Long): List<ConsultaResposta> =
+        repository.findByTutorIdOrderByDataHoraDesc(tutorId).map(ConsultaResposta::de)
+
     @Transactional(readOnly = true)
     fun buscar(id: Long, veterinarioId: Long? = null): ConsultaResposta {
         val consulta = if (veterinarioId != null) {
@@ -139,11 +153,10 @@ class ConsultaService(
         if (consulta.status != StatusConsulta.AGENDADA) {
             throw RegraNegocioException("Somente consultas agendadas podem ser canceladas.")
         }
-        if (!consulta.dataHora.isAfter(LocalDateTime.now())) {
-            throw RegraNegocioException("Não é possível cancelar uma consulta que já ocorreu.")
-        }
         consulta.status = StatusConsulta.CANCELADA
         consulta.horarioAtivo = null
+        consulta.etapa = null
+        consulta.etapaEm = null
         consulta.motivoCancelamento = motivo?.trim()?.takeIf { it.isNotEmpty() }
         consulta.canceladaEm = java.time.Instant.now()
         val salva = repository.save(consulta)
@@ -152,6 +165,42 @@ class ConsultaService(
             entidade = "Consulta",
             entidadeId = id,
             detalhes = consulta.motivoCancelamento,
+        )
+        return ConsultaResposta.de(salva)
+    }
+
+    /**
+     * Move o animal entre as etapas da recepção (chegou, triagem, atendimento, alta, caixa).
+     * Etapa nula devolve a consulta à agenda, desfazendo o check-in.
+     */
+    @Transactional
+    @CacheEvict(cacheNames = ["agenda", "prontuario"], allEntries = true)
+    fun definirEtapa(
+        id: Long,
+        etapa: EtapaTriagem?,
+        solicitante: br.ufba.vetcare.infrastructure.security.UsuarioAutenticado? = null,
+    ): ConsultaResposta {
+        val consulta = repository.findById(id)
+            .orElseThrow { RecursoNaoEncontradoException("Consulta não encontrada.") }
+        if (solicitante?.perfil == Perfil.VETERINARIO && consulta.veterinario.id != solicitante.id) {
+            throw org.springframework.security.access.AccessDeniedException(
+                "Você só pode mover as suas próprias consultas.",
+            )
+        }
+        if (consulta.status != StatusConsulta.AGENDADA) {
+            throw RegraNegocioException("Somente consultas em aberto podem mudar de etapa.")
+        }
+        if (consulta.etapa == etapa) {
+            return ConsultaResposta.de(consulta)
+        }
+        consulta.etapa = etapa
+        consulta.etapaEm = if (etapa == null) null else java.time.Instant.now()
+        val salva = repository.save(consulta)
+        auditoriaService.registrar(
+            acao = "CONSULTA_ETAPA",
+            entidade = "Consulta",
+            entidadeId = id,
+            detalhes = "Etapa: ${etapa?.name ?: "AGENDADA"}",
         )
         return ConsultaResposta.de(salva)
     }

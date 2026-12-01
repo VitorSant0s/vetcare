@@ -95,3 +95,12 @@ export function statusProximaDose(iso?: string | null): { texto: string; tom: To
 export function formatarMoeda(valor: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor)
 }
+
+/**
+ * CPF costuma ser digitado com pontos e traço, mas a API busca pelos dígitos.
+ * Se o termo for só números/pontuação, envia apenas os dígitos.
+ */
+export function normalizarBusca(termo: string): string {
+  const limpo = termo.trim()
+  return /\d/.test(limpo) && !/[a-zA-Z]/.test(limpo) ? limpo.replace(/\D/g, '') : limpo
+}
