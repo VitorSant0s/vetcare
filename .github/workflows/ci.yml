@@ -98,7 +98,6 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           port: ${{ secrets.EC2_PORT || 22 }}
           fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
-          script_stop: true
           command_timeout: 30m
           script: |
             set -euo pipefail
