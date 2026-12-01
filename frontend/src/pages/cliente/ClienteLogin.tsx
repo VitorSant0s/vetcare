@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Eye, EyeOff, PawPrint, Zap } from 'lucide-react'
+import { Eye, EyeOff, PawPrint } from 'lucide-react'
 import { useClienteAuth } from '../../context/ClienteAuthContext'
 import { mensagemDeErro } from '../../lib/api'
 import { formatarCpf } from '../../lib/format'
@@ -27,11 +27,9 @@ type Formulario = z.infer<typeof schema>
 
 export function ClienteLogin() {
   const { entrar } = useClienteAuth()
-  const mostrarDemo = import.meta.env.VITE_DEMO_LOGINS !== 'false'
   const navigate = useNavigate()
   const [erro, setErro] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
-  const [aviso, setAviso] = useState('')
   const {
     register,
     handleSubmit,
@@ -113,35 +111,6 @@ export function ClienteLogin() {
           Entrar
         </Botao>
       </form>
-
-      <p role="status" aria-live="polite" className="sr-only">
-        {aviso}
-      </p>
-
-      {mostrarDemo && (
-        <div className="mt-6 rounded-xl border border-hair bg-board p-3.5">
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-muted">
-            <Zap className="h-3.5 w-3.5 text-atencao" aria-hidden="true" />
-            Acesso de demonstração
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setValue('cpf', '529.982.247-25', { shouldValidate: true })
-              setValue('senha', 'Cliente@2026', { shouldValidate: true })
-              setAviso('Credenciais de Maria Oliveira preenchidas.')
-            }}
-            className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white"
-          >
-            <span className="sr-only">Preencher com a conta de </span>
-            <span className="text-[12px] font-medium">Maria Oliveira</span>{' '}
-            <span className="text-[11px] text-muted">CPF 529.982.247-25</span>
-          </button>
-          <p className="mt-2 px-2 text-[10.5px] text-muted">
-            Clique para preencher. Uso apenas em demonstração.
-          </p>
-        </div>
-      )}
 
       <div className="mt-6 space-y-1.5 text-center text-[11.5px] text-muted">
         <p>

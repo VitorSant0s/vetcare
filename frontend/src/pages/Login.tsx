@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Eye, EyeOff, LockKeyhole, Zap } from 'lucide-react'
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { mensagemDeErro } from '../lib/api'
 import { Botao, Campo, Entrada } from '../components/ui'
@@ -17,11 +17,6 @@ const FOTO =
 const PREVIA =
   '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAArABgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAQFAwYB/8QAJBAAAgICAQMEAwAAAAAAAAAAAQIAAwQREwUSURQhMUEiIyT/xAAXAQEBAQEAAAAAAAAAAAAAAAABAAID/8QAFxEBAQEBAAAAAAAAAAAAAAAAAAERAv/aAAwDAQACEQMRAD8A8wcUqGDnU1pqU3aJ+5LyMu8sXTYWL159qsTv3nKHuzXV5xX0RAPwITnE6na/4t8GEbdEw4eM9NBAGyJkvTUfF5FO28SZb1H+cVr9R7By2qxGdjsESyt3KVbtqt0whF3u5bGbyYTWMkON+wnR1BMmzt49nXiXlqrOFaSokAgC/wBvMQ3FbBNiEZI/SIST/9k='
 
-const demo = [
-  { perfil: 'Administrador', email: 'admin@vetcare.com', senha: 'Admin@123' },
-  { perfil: 'Veterinário', email: 'vet@vetcare.com', senha: 'Vet@123' },
-]
-
 const schema = z.object({
   email: z.string().min(1, 'Informe o e-mail').email('E-mail inválido'),
   senha: z.string().min(1, 'Informe a senha'),
@@ -31,15 +26,12 @@ type Formulario = z.infer<typeof schema>
 
 export function Login() {
   const { entrar } = useAuth()
-  const mostrarDemo = import.meta.env.VITE_DEMO_LOGINS !== 'false'
   const navigate = useNavigate()
   const [erro, setErro] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
-  const [aviso, setAviso] = useState('')
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<Formulario>({ resolver: zodResolver(schema) })
 
@@ -114,40 +106,6 @@ export function Login() {
           Entrar
         </Botao>
       </form>
-
-      <p role="status" aria-live="polite" className="sr-only">
-        {aviso}
-      </p>
-
-      {mostrarDemo && (
-        <div className="mt-6 rounded-xl border border-hair bg-board p-3.5">
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-muted">
-            <Zap className="h-3.5 w-3.5 text-atencao" aria-hidden="true" />
-            Acesso de demonstração
-          </p>
-          <div className="space-y-0.5">
-            {demo.map((conta) => (
-              <button
-                key={conta.email}
-                type="button"
-                onClick={() => {
-                  setValue('email', conta.email, { shouldValidate: true })
-                  setValue('senha', conta.senha, { shouldValidate: true })
-                  setAviso(`Credenciais de ${conta.perfil} preenchidas.`)
-                }}
-                className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-white"
-              >
-                <span className="sr-only">Preencher com a conta de </span>
-                <span className="text-[12px] font-medium">{conta.perfil}</span>{' '}
-                <span className="truncate text-[11px] text-muted">{conta.email}</span>
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 px-2 text-[10.5px] text-muted">
-            Clique para preencher. Uso apenas em demonstração.
-          </p>
-        </div>
-      )}
 
       <div className="mt-6 space-y-1.5 text-center text-[11.5px] text-muted">
         <p>
