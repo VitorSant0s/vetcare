@@ -31,3 +31,10 @@ app:
 logging:
   level:
     org.hibernate.SQL: warn
+
+# O perfil de teste usa cache simples e não sobe Redis; sem isso o
+# /actuator/health fica DOWN (503) no CI, onde não há Redis local.
+management:
+  health:
+    redis:
+      enabled: false
