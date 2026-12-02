@@ -4,6 +4,9 @@ import br.ufba.vetcare.api.dto.VeterinarioRequest
 import br.ufba.vetcare.api.dto.VeterinarioResposta
 import br.ufba.vetcare.api.dto.HorariosVeterinarioRequest
 import br.ufba.vetcare.api.dto.HorariosVeterinarioResposta
+import br.ufba.vetcare.api.dto.ConfiguracaoPagamentoRequest
+import br.ufba.vetcare.api.dto.ConfiguracaoPagamentoResposta
+import br.ufba.vetcare.application.ConfiguracaoPagamentoService
 import br.ufba.vetcare.application.HorarioVeterinarioService
 import br.ufba.vetcare.application.VeterinarioService
 import br.ufba.vetcare.domain.Perfil
@@ -28,6 +31,7 @@ class VeterinarioController(
     private val service: VeterinarioService,
     private val clinicaService: br.ufba.vetcare.application.VeterinarioClinicaService,
     private val horarioService: HorarioVeterinarioService,
+    private val pagamentoService: ConfiguracaoPagamentoService,
 ) {
 
     @GetMapping
@@ -60,6 +64,19 @@ class VeterinarioController(
         @RequestBody request: HorariosVeterinarioRequest,
         @AuthenticationPrincipal usuario: UsuarioAutenticado,
     ): HorariosVeterinarioResposta = horarioService.salvar(id, request, usuario)
+
+    @GetMapping("/{id}/pagamento")
+    fun pagamento(
+        @PathVariable id: Long,
+        @AuthenticationPrincipal usuario: UsuarioAutenticado,
+    ): ConfiguracaoPagamentoResposta = pagamentoService.buscar(id, usuario)
+
+    @PutMapping("/{id}/pagamento")
+    fun salvarPagamento(
+        @PathVariable id: Long,
+        @RequestBody request: ConfiguracaoPagamentoRequest,
+        @AuthenticationPrincipal usuario: UsuarioAutenticado,
+    ): ConfiguracaoPagamentoResposta = pagamentoService.salvar(id, request, usuario)
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

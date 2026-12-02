@@ -64,7 +64,7 @@ O login é único. Depois de autenticar, o sistema identifica o perfil e encamin
 |---|---|---|
 | Administrador | `/portal/admin` | Indicadores da clínica, gestão de usuários, veterinários, tutores, animais e agenda |
 | Recepcionista | `/recepcao` | Agenda do dia, próximos 7 dias, cadastros e agendamento |
-| Veterinário | `/veterinario` | Apenas a própria agenda clínica, pacientes e horários |
+| Veterinário | `/veterinario` | Apenas a própria agenda clínica, pacientes, horários e formas de pagamento |
 
 As rotas também são protegidas no front-end e as permissões são revalidadas na API.
 
@@ -111,6 +111,7 @@ Decisões arquiteturais da Etapa 1 preservadas: JWT (ADR-03), PostgreSQL no dese
 - [ADR-26 — Design system e componentes compartilhados](docs/adr/ADR-26-design-system.md)
 - [ADR-27 — Desempenho do front-end](docs/adr/ADR-27-performance-frontend.md)
 - [ADR-28 — Disponibilidade semanal própria do veterinário](docs/adr/ADR-28-disponibilidade-veterinario.md)
+- [ADR-29 — Formas de pagamento do veterinário e PIX no caixa](docs/adr/ADR-29-pagamento-veterinario-pix.md)
 
 A ADR-23 (Nginx global e deploy na EC2) não foi registrada por decisão do time; a numeração foi
 mantida para preservar a sequência.
@@ -296,6 +297,8 @@ memória no perfil `test`, sem exigir Docker.
 | GET/POST | `/api/animais/{id}/vacinacoes` | equipe | REQ12 |
 | DELETE | `/api/vacinacoes/{id}` | Admin/Veterinário | REQ12 |
 | GET/POST | `/api/pagamentos` | Admin/Recepção | REQ14 |
+| GET | `/api/pagamentos/pix` | Admin/Recepção | Cobrança PIX com QR Code |
+| GET/PUT | `/api/veterinarios/{id}/pagamento` | Admin/Veterinário; GET também Recepção | Formas de pagamento e chave PIX |
 | GET | `/api/financeiro/dashboard` | Admin/Recepção | REQ15 |
 | GET/POST | `/api/notificacoes` e `/processar` | Admin/Recepção | REQ16 |
 | GET | `/api/relatorios/resumo` | Admin/Recepção | REQ17 |

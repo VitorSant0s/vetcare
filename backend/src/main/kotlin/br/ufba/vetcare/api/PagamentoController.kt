@@ -3,7 +3,9 @@ package br.ufba.vetcare.api
 import br.ufba.vetcare.api.dto.DashboardFinanceiro
 import br.ufba.vetcare.api.dto.PagamentoRequest
 import br.ufba.vetcare.api.dto.PagamentoResposta
+import br.ufba.vetcare.api.dto.PixCobrancaResposta
 import br.ufba.vetcare.application.PagamentoService
+import br.ufba.vetcare.application.PixService
 import jakarta.validation.Valid
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
@@ -18,7 +20,10 @@ import java.time.LocalDate
 
 @RestController
 @RequestMapping("/api")
-class PagamentoController(private val service: PagamentoService) {
+class PagamentoController(
+    private val service: PagamentoService,
+    private val pixService: PixService,
+) {
 
     @GetMapping("/pagamentos")
     fun listar(
@@ -29,6 +34,12 @@ class PagamentoController(private val service: PagamentoService) {
     @PostMapping("/pagamentos")
     @ResponseStatus(HttpStatus.CREATED)
     fun criar(@Valid @RequestBody request: PagamentoRequest): PagamentoResposta = service.criar(request)
+
+    @GetMapping("/pagamentos/pix")
+    fun pix(
+        @RequestParam consultaId: Long,
+        @RequestParam valor: java.math.BigDecimal,
+    ): PixCobrancaResposta = pixService.cobranca(consultaId, valor)
 
     @GetMapping("/financeiro/dashboard")
     fun dashboard(

@@ -220,6 +220,36 @@ export interface Pagamento {
   criadoEm: string
 }
 
+export interface ConfiguracaoPagamentoVeterinario {
+  veterinarioId: number
+  veterinarioNome: string
+  configurado: boolean
+  metodos: FormaPagamento[]
+  pixAtivo: boolean
+  pixChave?: string | null
+  pixNome?: string | null
+  pixCidade?: string | null
+}
+
+export interface ConfiguracaoPagamentoPayload {
+  metodos: FormaPagamento[]
+  pixChave?: string | null
+  pixNome?: string | null
+  pixCidade?: string | null
+}
+
+export interface PixCobranca {
+  consultaId: number
+  veterinarioId: number
+  veterinarioNome: string
+  valor: number
+  chave: string
+  nome: string
+  cidade: string
+  txid: string
+  payload: string
+}
+
 export interface FormaTotal {
   forma: FormaPagamento
   descricao: string

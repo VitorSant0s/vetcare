@@ -81,6 +81,20 @@ test('horários e semana do veterinário sem violações graves de acessibilidad
     }),
   )
   await page.route('**/api/consultas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/veterinarios/2/pagamento', (route) =>
+    route.fulfill({
+      json: {
+        veterinarioId: 2,
+        veterinarioNome: 'Dra. Camila',
+        configurado: true,
+        metodos: ['PIX', 'DINHEIRO'],
+        pixAtivo: true,
+        pixChave: 'camila@teste.com',
+        pixNome: 'Dra. Camila',
+        pixCidade: 'Salvador',
+      },
+    }),
+  )
 
   await page.goto('/veterinario/horarios')
   await expect(page.getByRole('heading', { name: /meus horários/i })).toBeVisible()
@@ -88,6 +102,10 @@ test('horários e semana do veterinário sem violações graves de acessibilidad
 
   await page.goto('/veterinario/semana')
   await expect(page.getByRole('heading', { name: /minha semana/i })).toBeVisible()
+  await semViolacoesGraves(page)
+
+  await page.goto('/veterinario/pagamentos')
+  await expect(page.getByRole('heading', { name: /formas de pagamento/i })).toBeVisible()
   await semViolacoesGraves(page)
 })
 
@@ -135,6 +153,97 @@ test('recepção usa a árvore de rotas /recepcao', async ({ page }) => {
   )
   expect(hrefs.length).toBeGreaterThan(0)
   expect(hrefs.every((href) => href!.startsWith('/recepcao'))).toBe(true)
+})
+
+test('recepção exibe QR Code Pix na cobrança', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
+  await page.route('**/api/alertas/nao-lidos/contagem', (route) =>
+    route.fulfill({ json: { naoLidos: 0 } }),
+  )
+  await page.route('**/api/alertas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        ...admin,
+        id: 3,
+        nome: 'Recepção',
+        email: 'recepcao@vetcare.com',
+        perfil: 'RECEPCIONISTA',
+        perfilDescricao: 'Recepcionista',
+      } as never,
+    }),
+  )
+  await page.route('**/api/tutores**', (route) =>
+    route.fulfill({
+      json: {
+        content: [cliente],
+        page: 0,
+        size: 8,
+        totalElements: 1,
+        totalPages: 1,
+      },
+    }),
+  )
+  await page.route('**/api/consultas/por-tutor/1', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 10,
+          animalId: 1,
+          animalNome: 'Rex',
+          tutorId: 1,
+          tutorNome: 'João Pereira',
+          veterinarioId: 2,
+          veterinarioNome: 'Dra. Camila',
+          dataHora: '2026-12-02T10:00:00',
+          status: 'AGENDADA',
+        },
+      ],
+    }),
+  )
+  await page.route('**/api/pagamentos?**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/veterinarios/2/pagamento', (route) =>
+    route.fulfill({
+      json: {
+        veterinarioId: 2,
+        veterinarioNome: 'Dra. Camila',
+        configurado: true,
+        metodos: ['PIX', 'DINHEIRO'],
+        pixAtivo: true,
+        pixChave: 'camila@teste.com',
+        pixNome: 'Dra. Camila',
+        pixCidade: 'Salvador',
+      },
+    }),
+  )
+  await page.route('**/api/pagamentos/pix**', (route) =>
+    route.fulfill({
+      json: {
+        consultaId: 10,
+        veterinarioId: 2,
+        veterinarioNome: 'Dra. Camila',
+        valor: 180,
+        chave: 'camila@teste.com',
+        nome: 'DRA CAMILA',
+        cidade: 'SALVADOR',
+        txid: 'VETCARE10',
+        payload: '00020126...6304ABCD',
+      },
+    }),
+  )
+
+  await page.goto('/recepcao/financeiro')
+  await page.getByPlaceholder('Buscar tutor por nome ou CPF').fill('João')
+  await page.getByRole('button', { name: /João Pereira/ }).click()
+  await page.getByRole('button', { name: /Rex/ }).click()
+  await page.getByPlaceholder('180,00').fill('180,00')
+  await page.getByRole('button', { name: /Mostrar QR Code Pix/ }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Pagamento Pix')).toBeVisible()
+  await expect(dialog.getByRole('img')).toBeVisible()
 })
 
 test('cliente usa a árvore de rotas /cliente', async ({ page }) => {

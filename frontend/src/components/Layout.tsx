@@ -84,6 +84,12 @@ const grupos: { rotulo: string; itens: ItemNav[] }[] = [
         papeis: ['VETERINARIO'],
       },
       {
+        para: '/veterinario/pagamentos',
+        rotulo: 'Pagamentos',
+        icone: Wallet,
+        papeis: ['VETERINARIO'],
+      },
+      {
         para: '/veterinarios',
         rotulo: 'Veterinários',
         icone: Stethoscope,
@@ -145,6 +151,7 @@ const rotulosDeRota: Record<string, string> = {
   '/veterinario/prontuarios': 'Prontuários',
   '/veterinario/horarios': 'Meus horários',
   '/veterinario/semana': 'Minha semana',
+  '/veterinario/pagamentos': 'Pagamentos',
   '/agenda': 'Agenda',
   '/tutores': 'Tutores',
   '/animais': 'Animais',
@@ -241,6 +248,7 @@ export function Layout() {
               <NavLink
                 key={destino}
                 to={destino}
+                end={destino === '/veterinario'}
                 onClick={() => setMenuAberto(false)}
                 className={({ isActive }) =>
                   clsx(

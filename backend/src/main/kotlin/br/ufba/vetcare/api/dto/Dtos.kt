@@ -843,6 +843,39 @@ data class HorariosVeterinarioResposta(
 )
 
 
+data class ConfiguracaoPagamentoRequest(
+    val metodos: List<br.ufba.vetcare.domain.FormaPagamento> = emptyList(),
+    @field:jakarta.validation.constraints.Size(max = 120, message = "Chave PIX muito longa")
+    val pixChave: String? = null,
+    @field:jakarta.validation.constraints.Size(max = 100, message = "Nome do recebedor muito longo")
+    val pixNome: String? = null,
+    @field:jakarta.validation.constraints.Size(max = 60, message = "Cidade muito longa")
+    val pixCidade: String? = null,
+)
+
+data class ConfiguracaoPagamentoResposta(
+    val veterinarioId: Long,
+    val veterinarioNome: String,
+    val configurado: Boolean,
+    val metodos: List<String>,
+    val pixAtivo: Boolean,
+    val pixChave: String?,
+    val pixNome: String?,
+    val pixCidade: String?,
+)
+
+data class PixCobrancaResposta(
+    val consultaId: Long,
+    val veterinarioId: Long,
+    val veterinarioNome: String,
+    val valor: java.math.BigDecimal,
+    val chave: String,
+    val nome: String,
+    val cidade: String,
+    val txid: String,
+    val payload: String,
+)
+
 // ---------- LGPD ----------
 
 data class ConsentimentoRequest(

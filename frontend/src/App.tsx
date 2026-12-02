@@ -73,6 +73,9 @@ const HorariosVeterinario = lazy(() =>
 const SemanaVeterinario = lazy(() =>
   import('./pages/veterinario/Semana').then((m) => ({ default: m.SemanaVeterinario })),
 )
+const PagamentosVeterinario = lazy(() =>
+  import('./pages/veterinario/Pagamentos').then((m) => ({ default: m.PagamentosVeterinario })),
+)
 const PortalCliente = lazy(() =>
   import('./pages/cliente/PortalCliente').then((m) => ({ default: m.PortalCliente })),
 )
@@ -198,6 +201,14 @@ export default function App() {
                   element={
                     <RotaPerfil perfil="VETERINARIO">
                       <SemanaVeterinario />
+                    </RotaPerfil>
+                  }
+                />
+                <Route
+                  path="/veterinario/pagamentos"
+                  element={
+                    <RotaPerfil perfil="VETERINARIO">
+                      <PagamentosVeterinario />
                     </RotaPerfil>
                   }
                 />

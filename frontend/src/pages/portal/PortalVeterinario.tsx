@@ -5,6 +5,7 @@ import {
   CalendarRange,
   ClipboardList,
   Clock,
+  CreditCard,
   FileText,
   PawPrint,
   Pill,
@@ -143,6 +144,12 @@ export function PortalVeterinario() {
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
         >
           <Clock className="h-4 w-4" /> Meus horários
+        </Link>
+        <Link
+          to="/veterinario/pagamentos"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+        >
+          <CreditCard className="h-4 w-4" /> Pagamentos
         </Link>
         <Link
           to="/veterinario/pacientes"

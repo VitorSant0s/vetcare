@@ -11,6 +11,9 @@ import type {
   HorarioDisponivel,
   HorariosVeterinario,
   HorarioVeterinarioPayload,
+  ConfiguracaoPagamentoVeterinario,
+  ConfiguracaoPagamentoPayload,
+  PixCobranca,
   VeterinarioPublico,
   Tutor,
   Usuario,
@@ -180,6 +183,10 @@ export const veterinariosApi = {
   horarios: (id: number) => api.get<HorariosVeterinario>(`/veterinarios/${id}/horarios`),
   salvarHorarios: (id: number, janelas: HorarioVeterinarioPayload[]) =>
     api.put<HorariosVeterinario>(`/veterinarios/${id}/horarios`, { janelas }),
+  configuracaoPagamento: (id: number) =>
+    api.get<ConfiguracaoPagamentoVeterinario>(`/veterinarios/${id}/pagamento`),
+  salvarConfiguracaoPagamento: (id: number, payload: ConfiguracaoPagamentoPayload) =>
+    api.put<ConfiguracaoPagamentoVeterinario>(`/veterinarios/${id}/pagamento`, payload),
   criar: (payload: VeterinarioPayload) => api.post<Veterinario>('/veterinarios', payload),
   atualizar: (id: number, payload: VeterinarioPayload) =>
     api.put<Veterinario>(`/veterinarios/${id}`, payload),
@@ -247,6 +254,8 @@ export const pagamentosApi = {
   listar: (inicio: string, fim: string) =>
     api.get<Pagamento[]>('/pagamentos', { params: { inicio, fim } }),
   criar: (payload: PagamentoPayload) => api.post<Pagamento>('/pagamentos', payload),
+  pix: (consultaId: number, valor: number) =>
+    api.get<PixCobranca>('/pagamentos/pix', { params: { consultaId, valor } }),
   dashboard: (inicio: string, fim: string) =>
     api.get<DashboardFinanceiro>('/financeiro/dashboard', { params: { inicio, fim } }),
 }

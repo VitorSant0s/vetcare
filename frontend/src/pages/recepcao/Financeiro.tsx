@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, RefreshCw, Search, Wallet, X } from 'lucide-react'
+import { CheckCircle2, Copy, QrCode, RefreshCw, Search, Wallet, X } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useToast } from '../../components/Toast'
-import { consultasApi, mensagemDeErro, pagamentosApi, tutoresApi } from '../../lib/api'
+import { consultasApi, mensagemDeErro, pagamentosApi, tutoresApi, veterinariosApi } from '../../lib/api'
 import {
   formatarCpf,
   formatarData,
@@ -11,8 +12,15 @@ import {
   hojeIso,
   normalizarBusca,
 } from '../../lib/format'
-import type { Consulta, FormaPagamento, Pagamento, Tutor } from '../../types'
-import { Badge, Botao, Campo, Carregando, Entrada, Selecao } from '../../components/ui'
+import type {
+  ConfiguracaoPagamentoVeterinario,
+  Consulta,
+  FormaPagamento,
+  Pagamento,
+  PixCobranca,
+  Tutor,
+} from '../../types'
+import { Badge, Botao, Campo, Carregando, Entrada, Modal, Selecao } from '../../components/ui'
 import { ETAPA_LABEL } from '../../components/agenda/etapas'
 
 const formas = [
@@ -41,6 +49,11 @@ export function RecepcaoFinanceiro() {
   const [salvando, setSalvando] = useState(false)
   const [ultimo, setUltimo] = useState<Pagamento | null>(null)
   const [filtro, setFiltro] = useState<'abertas' | 'pagas' | 'todas'>('abertas')
+  const [configPagamento, setConfigPagamento] = useState<ConfiguracaoPagamentoVeterinario | null>(null)
+  const [pix, setPix] = useState<PixCobranca | null>(null)
+  const [qrAberto, setQrAberto] = useState(false)
+  const [carregandoPix, setCarregandoPix] = useState(false)
+  const [erroPix, setErroPix] = useState('')
 
   // busca de tutor por nome, CPF ou e-mail
   useEffect(() => {
@@ -152,6 +165,77 @@ export function RecepcaoFinanceiro() {
   const pagamentoSelecionado = selecionada
     ? pagamentos.find((p) => p.consultaId === selecionada.id)
     : undefined
+
+  useEffect(() => {
+    if (!selecionada) {
+      setConfigPagamento(null)
+      setPix(null)
+      setErroPix('')
+      return
+    }
+    let ativo = true
+    setConfigPagamento(null)
+    setPix(null)
+    setErroPix('')
+    veterinariosApi
+      .configuracaoPagamento(selecionada.veterinarioId)
+      .then(({ data }) => {
+        if (ativo) setConfigPagamento(data)
+      })
+      .catch(() => {
+        if (ativo) setConfigPagamento(null)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [selecionada])
+
+  const todosMetodos = formas.map(([valorForma]) => valorForma) as FormaPagamento[]
+  const metodosDisponiveis = (configPagamento?.metodos?.length
+    ? configPagamento.metodos
+    : todosMetodos
+  ).filter((metodo) => metodo !== 'PIX' || configPagamento === null || configPagamento.pixAtivo)
+  const pixDisponivel = Boolean(configPagamento?.pixAtivo && configPagamento.pixChave)
+
+  useEffect(() => {
+    if (metodosDisponiveis.length > 0 && !metodosDisponiveis.includes(forma)) {
+      setForma(metodosDisponiveis[0])
+    }
+  }, [forma, metodosDisponiveis])
+
+  function valorNumerico() {
+    return Number(valor.replace(/\./g, '').replace(',', '.'))
+  }
+
+  async function abrirPix() {
+    if (!selecionada) return
+    const numero = valorNumerico()
+    if (!Number.isFinite(numero) || numero <= 0) {
+      setErroPix('Informe um valor maior que zero para gerar o QR Code.')
+      return
+    }
+    setErroPix('')
+    setCarregandoPix(true)
+    try {
+      const { data } = await pagamentosApi.pix(selecionada.id, numero)
+      setPix(data)
+      setQrAberto(true)
+    } catch (error) {
+      setErroPix(mensagemDeErro(error))
+    } finally {
+      setCarregandoPix(false)
+    }
+  }
+
+  async function copiarPix() {
+    if (!pix) return
+    try {
+      await navigator.clipboard.writeText(pix.payload)
+      mostrar('Código Pix copiado.', 'sucesso')
+    } catch {
+      mostrar('Não foi possível copiar automaticamente. Selecione o código.', 'erro')
+    }
+  }
 
   const selecionarConsulta = useCallback((consulta: Consulta) => {
     setSelecionada(consulta)
@@ -424,13 +508,45 @@ export function RecepcaoFinanceiro() {
                           value={forma}
                           onChange={(e) => setForma(e.target.value as FormaPagamento)}
                         >
-                          {formas.map(([valorForma, rotulo]) => (
-                            <option key={valorForma} value={valorForma}>
-                              {rotulo}
-                            </option>
-                          ))}
+                          {formas
+                            .filter(([valorForma]) => metodosDisponiveis.includes(valorForma))
+                            .map(([valorForma, rotulo]) => (
+                              <option key={valorForma} value={valorForma}>
+                                {rotulo}
+                              </option>
+                            ))}
                         </Selecao>
                       </Campo>
+
+                      {forma === 'PIX' && (
+                        <div className="rounded-lg border border-hair bg-board/60 px-3 py-2.5">
+                          {pixDisponivel ? (
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-[11.5px] text-muted">
+                                Mostre o QR Code para o cliente pagar.
+                              </p>
+                              <Botao
+                                type="button"
+                                variante="contorno"
+                                tamanho="pequeno"
+                                onClick={() => void abrirPix()}
+                                carregando={carregandoPix}
+                              >
+                                <QrCode className="h-3.5 w-3.5" /> Mostrar QR Code Pix
+                              </Botao>
+                            </div>
+                          ) : (
+                            <p className="text-[11.5px] text-muted">
+                              Este veterinário ainda não configurou uma chave Pix.
+                            </p>
+                          )}
+                          {erroPix && (
+                            <p role="alert" className="mt-2 text-[11.5px] text-alerta">
+                              {erroPix}
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       <Campo label="Observações">
                         <Entrada
@@ -473,6 +589,36 @@ export function RecepcaoFinanceiro() {
           )}
         </>
       )}
+      <Modal
+        aberto={qrAberto}
+        onFechar={() => setQrAberto(false)}
+        titulo="Pagamento Pix"
+        descricao={pix ? `${pix.veterinarioNome} · ${formatarMoeda(pix.valor)}` : undefined}
+        largura="max-w-md"
+      >
+        {pix && (
+          <div className="space-y-3 text-center">
+            <div className="mx-auto w-fit rounded-xl border border-hair bg-white p-3">
+              <QRCodeSVG value={pix.payload} size={220} marginSize={2} />
+            </div>
+            <div>
+              <p className="text-[13px] font-semibold text-ink">
+                {formatarMoeda(pix.valor)} para {pix.nome}
+              </p>
+              <p className="text-[11px] text-muted">{pix.cidade}</p>
+            </div>
+            <pre className="max-h-24 overflow-auto rounded-lg border border-hair bg-board px-3 py-2 text-left text-[10px] leading-relaxed break-all whitespace-pre-wrap">
+              {pix.payload}
+            </pre>
+            <Botao type="button" variante="contorno" onClick={() => void copiarPix()}>
+              <Copy className="h-4 w-4" /> Copiar código Pix
+            </Botao>
+            <p className="text-[11px] text-muted">
+              Após confirmar o recebimento, registre o pagamento como Pix no caixa.
+            </p>
+          </div>
+        )}
+      </Modal>
     </>
   )
 }
