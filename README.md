@@ -64,7 +64,7 @@ O login é único. Depois de autenticar, o sistema identifica o perfil e encamin
 |---|---|---|
 | Administrador | `/portal/admin` | Indicadores da clínica, gestão de usuários, veterinários, tutores, animais e agenda |
 | Recepcionista | `/portal/recepcao` | Agenda do dia, próximos 7 dias, cadastros e agendamento |
-| Veterinário | `/portal/veterinario` | Apenas a própria agenda clínica, pacientes e horários |
+| Veterinário | `/veterinario` | Apenas a própria agenda clínica, pacientes e horários |
 
 As rotas também são protegidas no front-end e as permissões são revalidadas na API.
 

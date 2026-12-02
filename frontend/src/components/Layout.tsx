@@ -6,6 +6,8 @@ import {
   Settings,
   Siren,
   CalendarDays,
+  CalendarRange,
+  Clock,
   FileText,
   Inbox,
   LayoutDashboard,
@@ -25,15 +27,32 @@ import { clsx } from 'clsx'
 import { useAuth } from '../context/AuthContext'
 import { alertasApi } from '../lib/api'
 
-type ItemNav = { para: string; rotulo: string; icone: LucideIcon; papeis?: Perfil[] }
+type ItemNav = {
+  para: string
+  paraVeterinario?: string
+  rotulo: string
+  icone: LucideIcon
+  papeis?: Perfil[]
+}
 
 const grupos: { rotulo: string; itens: ItemNav[] }[] = [
   {
     rotulo: 'Clínica',
     itens: [
-      { para: '/portal', rotulo: 'Início', icone: LayoutDashboard },
-      { para: '/agenda', rotulo: 'Agenda', icone: CalendarDays },
-      { para: '/tutores', rotulo: 'Tutores', icone: Users },
+      { para: '/portal', paraVeterinario: '/veterinario', rotulo: 'Início', icone: LayoutDashboard },
+      {
+        para: '/agenda',
+        paraVeterinario: '/veterinario/agenda',
+        rotulo: 'Agenda',
+        icone: CalendarDays,
+        papeis: ['ADMINISTRADOR', 'RECEPCIONISTA', 'VETERINARIO'],
+      },
+      {
+        para: '/tutores',
+        rotulo: 'Tutores',
+        icone: Users,
+        papeis: ['ADMINISTRADOR', 'RECEPCIONISTA'],
+      },
       {
         para: '/animais',
         rotulo: 'Animais',
@@ -41,18 +60,35 @@ const grupos: { rotulo: string; itens: ItemNav[] }[] = [
         papeis: ['ADMINISTRADOR', 'RECEPCIONISTA'],
       },
       {
-        para: '/pacientes',
+        para: '/veterinario/pacientes',
         rotulo: 'Meus pacientes',
         icone: PawPrint,
         papeis: ['VETERINARIO'],
       },
       {
-        para: '/prontuarios',
+        para: '/veterinario/prontuarios',
         rotulo: 'Prontuários',
         icone: FileText,
         papeis: ['VETERINARIO'],
       },
-      { para: '/veterinarios', rotulo: 'Veterinários', icone: Stethoscope },
+      {
+        para: '/veterinario/horarios',
+        rotulo: 'Meus horários',
+        icone: Clock,
+        papeis: ['VETERINARIO'],
+      },
+      {
+        para: '/veterinario/semana',
+        rotulo: 'Minha semana',
+        icone: CalendarRange,
+        papeis: ['VETERINARIO'],
+      },
+      {
+        para: '/veterinarios',
+        rotulo: 'Veterinários',
+        icone: Stethoscope,
+        papeis: ['ADMINISTRADOR'],
+      },
     ],
   },
   {
@@ -104,12 +140,15 @@ const rotulosDeRota: Record<string, string> = {
   '/portal': 'Início',
   '/portal/admin': 'Início',
   '/portal/recepcao': 'Início',
-  '/portal/veterinario': 'Início',
+  '/veterinario': 'Início',
+  '/veterinario/agenda': 'Agenda',
+  '/veterinario/pacientes': 'Meus pacientes',
+  '/veterinario/prontuarios': 'Prontuários',
+  '/veterinario/horarios': 'Meus horários',
+  '/veterinario/semana': 'Minha semana',
   '/agenda': 'Agenda',
   '/tutores': 'Tutores',
   '/animais': 'Animais',
-  '/pacientes': 'Meus pacientes',
-  '/prontuarios': 'Prontuários',
   '/veterinarios': 'Veterinários',
   '/solicitacoes': 'Solicitações',
   '/financeiro': 'Financeiro',
@@ -129,8 +168,12 @@ function iniciais(nome?: string) {
 
 function migalha(caminho: string) {
   if (rotulosDeRota[caminho]) return [rotulosDeRota[caminho]]
-  if (/^\/animais\/[^/]+\/prontuario$/.test(caminho)) return ['Animais', 'Prontuário']
-  if (caminho.startsWith('/prontuarios/compartilhado')) return ['Prontuários', 'Compartilhado']
+  if (/^\/(veterinario\/)?animais\/[^/]+\/prontuario$/.test(caminho)) {
+    return ['Animais', 'Prontuário']
+  }
+  if (caminho.startsWith('/veterinario/prontuarios/compartilhado')) {
+    return ['Prontuários', 'Compartilhado']
+  }
   return ['VetCare']
 }
 
@@ -152,6 +195,7 @@ export function Layout() {
     .filter((grupo) => grupo.itens.length > 0)
 
   const trilha = migalha(pathname)
+  const inicio = usuario?.perfil === 'VETERINARIO' ? '/veterinario' : '/portal'
 
   useEffect(() => {
     if (usuario?.perfil !== 'ADMINISTRADOR' && usuario?.perfil !== 'RECEPCIONISTA') return
@@ -180,7 +224,7 @@ export function Layout() {
   const conteudoLateral = (
     <>
       <div className="px-4 pt-4 pb-1">
-        <Link to="/portal" className="block text-[19px] leading-none font-bold tracking-[-0.015em]">
+        <Link to={inicio} className="block text-[19px] leading-none font-bold tracking-[-0.015em]">
           VetCare
         </Link>
         <span className="mt-1 block text-[11px] text-muted">Clínica veterinária</span>
@@ -190,10 +234,14 @@ export function Layout() {
         {visiveis.map((grupo) => (
           <div key={grupo.rotulo} className="mt-4 px-2.5">
             <p className="px-2 pb-1 text-[10.5px] text-muted">{grupo.rotulo}</p>
-            {grupo.itens.map(({ para, rotulo }) => (
+            {grupo.itens.map(({ para, paraVeterinario, rotulo }) => {
+              const destino = usuario?.perfil === 'VETERINARIO' && paraVeterinario
+                ? paraVeterinario
+                : para
+              return (
               <NavLink
-                key={para}
-                to={para}
+                key={destino}
+                to={destino}
                 onClick={() => setMenuAberto(false)}
                 className={({ isActive }) =>
                   clsx(
@@ -206,7 +254,8 @@ export function Layout() {
               >
                 {rotulo}
               </NavLink>
-            ))}
+              )
+            })}
           </div>
         ))}
       </nav>

@@ -61,11 +61,11 @@ export function ProntuarioAnimal({ compartilhado = false }: { compartilhado?: bo
   const { pathname } = useLocation()
   const naRecepcao = pathname.startsWith('/recepcao')
   const rotaVoltar = compartilhado
-    ? '/prontuarios'
+    ? '/veterinario/prontuarios'
     : naRecepcao
       ? '/recepcao'
       : usuario?.perfil === 'VETERINARIO'
-        ? '/pacientes'
+        ? '/veterinario/pacientes'
         : '/animais'
   const id = Number(animalId)
   const podeExcluirVacina =

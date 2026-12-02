@@ -127,7 +127,7 @@ export function PortalVeterinario() {
 
       <div className="flex flex-wrap gap-2">
         <Link
-          to="/agenda"
+          to="/veterinario/agenda"
           className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
         >
           <CalendarDays className="h-4 w-4" /> Minha agenda
@@ -145,13 +145,13 @@ export function PortalVeterinario() {
           <Clock className="h-4 w-4" /> Meus horários
         </Link>
         <Link
-          to="/pacientes"
+          to="/veterinario/pacientes"
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
         >
           <PawPrint className="h-4 w-4" /> Meus pacientes
         </Link>
         <Link
-          to="/prontuarios"
+          to="/veterinario/prontuarios"
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
         >
           <FileText className="h-4 w-4" /> Prontuários
@@ -164,7 +164,7 @@ export function PortalVeterinario() {
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
               <CalendarDays className="h-4 w-4 text-brand-600" /> Consultas de hoje
             </h2>
-            <Link to="/agenda" className="text-xs font-medium text-brand-700 hover:underline">
+            <Link to="/veterinario/agenda" className="text-xs font-medium text-brand-700 hover:underline">
               Ver agenda completa
             </Link>
           </div>
@@ -186,7 +186,7 @@ export function PortalVeterinario() {
                     </p>
                   </div>
                   <Link
-                    to={`/animais/${consulta.animalId}/prontuario`}
+                    to={`/veterinario/animais/${consulta.animalId}/prontuario`}
                     className="text-xs font-medium text-brand-700 hover:underline"
                   >
                     Prontuário
@@ -234,7 +234,7 @@ export function PortalVeterinario() {
             <span className="text-xs text-slate-500">
               {proximas.length} consultas nos próximos 7 dias
             </span>
-            <Link to="/prontuarios" className="text-xs font-medium text-brand-700 hover:underline">
+            <Link to="/veterinario/prontuarios" className="text-xs font-medium text-brand-700 hover:underline">
               Ver todos
             </Link>
           </div>
@@ -260,7 +260,7 @@ export function PortalVeterinario() {
                   </span>
                 )}
                 <Link
-                  to={`/animais/${atendimento.animalId}/prontuario`}
+                  to={`/veterinario/animais/${atendimento.animalId}/prontuario`}
                   className="text-xs font-medium text-brand-700 hover:underline"
                 >
                   Abrir prontuário

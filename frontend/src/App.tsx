@@ -138,10 +138,50 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/portal/veterinario"
+                  path="/veterinario"
                   element={
                     <RotaPerfil perfil="VETERINARIO">
                       <PortalVeterinario />
+                    </RotaPerfil>
+                  }
+                />
+                <Route
+                  path="/veterinario/agenda"
+                  element={
+                    <RotaPerfil perfil="VETERINARIO">
+                      <Agenda />
+                    </RotaPerfil>
+                  }
+                />
+                <Route
+                  path="/veterinario/pacientes"
+                  element={
+                    <RotaPerfil perfil="VETERINARIO">
+                      <Pacientes />
+                    </RotaPerfil>
+                  }
+                />
+                <Route
+                  path="/veterinario/prontuarios"
+                  element={
+                    <RotaPerfil perfil="VETERINARIO">
+                      <Prontuarios />
+                    </RotaPerfil>
+                  }
+                />
+                <Route
+                  path="/veterinario/prontuarios/compartilhado/:codigo"
+                  element={
+                    <RotaPerfil perfil="VETERINARIO">
+                      <ProntuarioAnimal compartilhado />
+                    </RotaPerfil>
+                  }
+                />
+                <Route
+                  path="/veterinario/animais/:animalId/prontuario"
+                  element={
+                    <RotaPerfil perfil="VETERINARIO">
+                      <ProntuarioAnimal />
                     </RotaPerfil>
                   }
                 />
@@ -165,30 +205,7 @@ export default function App() {
                 <Route path="/tutores" element={<Tutores />} />
                 <Route path="/animais" element={<Animais />} />
                 <Route path="/animais/:animalId/prontuario" element={<ProntuarioAnimal />} />
-                <Route
-                  path="/prontuarios/compartilhado/:codigo"
-                  element={
-                    <RotaPerfil perfil="VETERINARIO">
-                      <ProntuarioAnimal compartilhado />
-                    </RotaPerfil>
-                  }
-                />
-                <Route
-                  path="/pacientes"
-                  element={
-                    <RotaPerfil perfil="VETERINARIO">
-                      <Pacientes />
-                    </RotaPerfil>
-                  }
-                />
-                <Route
-                  path="/prontuarios"
-                  element={
-                    <RotaPerfil perfil="VETERINARIO">
-                      <Prontuarios />
-                    </RotaPerfil>
-                  }
-                />
+
                 <Route path="/veterinarios" element={<Veterinarios />} />
                 <Route
                   path="/solicitacoes"

@@ -874,7 +874,11 @@ export function Agenda() {
 
               <div className="mt-3 flex items-center justify-between gap-3">
                 <Link
-                  to={`/animais/${detalhe.animalId}/prontuario`}
+                  to={
+                    usuario?.perfil === 'VETERINARIO'
+                      ? `/veterinario/animais/${detalhe.animalId}/prontuario`
+                      : `/animais/${detalhe.animalId}/prontuario`
+                  }
                   className="inline-flex items-center gap-1.5 text-[12px] font-medium underline underline-offset-2"
                 >
                   <FileText className="h-3.5 w-3.5" /> Abrir prontuário
@@ -1073,7 +1077,11 @@ export function Agenda() {
         onSucesso={(animalId) => {
           setAtendendo(null)
           mostrar('Atendimento registrado e consulta concluída.')
-          navigate(`/animais/${animalId}/prontuario`)
+          navigate(
+            usuario?.perfil === 'VETERINARIO'
+              ? `/veterinario/animais/${animalId}/prontuario`
+              : `/animais/${animalId}/prontuario`,
+          )
         }}
       />
 

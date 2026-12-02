@@ -21,7 +21,23 @@ export function RotaProtegida() {  const { usuario, carregando } = useAuth()
   if (usuario.perfil === 'RECEPCIONISTA') {
     return <Navigate to="/recepcao" replace />
   }
+  // O veterinário tem uma árvore de rotas própria, toda sob /veterinario.
+  if (usuario.perfil === 'VETERINARIO') {
+    const destino = destinoVeterinario(location.pathname)
+    if (destino) return <Navigate to={destino} replace />
+  }
   return <Outlet />
+}
+
+function destinoVeterinario(caminho: string): string | null {
+  if (caminho === '/agenda') return '/veterinario/agenda'
+  if (caminho === '/pacientes') return '/veterinario/pacientes'
+  if (caminho === '/prontuarios') return '/veterinario/prontuarios'
+  const animal = caminho.match(/^\/animais\/(\d+)\/prontuario$/)
+  if (animal) return `/veterinario/animais/${animal[1]}/prontuario`
+  const compartilhado = caminho.match(/^\/prontuarios\/compartilhado\/(.+)$/)
+  if (compartilhado) return `/veterinario/prontuarios/compartilhado/${compartilhado[1]}`
+  return null
 }
 
 /**
@@ -102,5 +118,5 @@ export function portalDoPerfil(perfil: Perfil): string {
 const portalPorPerfil: Record<Perfil, string> = {
   ADMINISTRADOR: '/portal/admin',
   RECEPCIONISTA: '/portal/recepcao',
-  VETERINARIO: '/portal/veterinario',
+  VETERINARIO: '/veterinario',
 }

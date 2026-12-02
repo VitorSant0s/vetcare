@@ -48,7 +48,7 @@ export function Prontuarios() {
         descricao="Atendimentos que você registrou, com diagnóstico e prescrições."
         acao={
           <Link
-            to="/pacientes"
+            to="/veterinario/pacientes"
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Ver pacientes
@@ -73,7 +73,7 @@ export function Prontuarios() {
           </div>
           <button
             onClick={() => {
-              if (codigo.trim()) navigate(`/prontuarios/compartilhado/${codigo.trim()}`)
+              if (codigo.trim()) navigate(`/veterinario/prontuarios/compartilhado/${codigo.trim()}`)
             }}
             className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
             disabled={!codigo.trim()}
@@ -98,7 +98,7 @@ export function Prontuarios() {
             titulo="Nenhum atendimento registrado"
             descricao="Os atendimentos que você registrar na agenda aparecem aqui."
             acao={
-              <Link to="/agenda" className="text-sm font-medium text-brand-700 hover:underline">
+              <Link to="/veterinario/agenda" className="text-sm font-medium text-brand-700 hover:underline">
                 Abrir minha agenda
               </Link>
             }
@@ -126,7 +126,7 @@ export function Prontuarios() {
                   )}
                 </div>
                 <Link
-                  to={`/animais/${atendimento.animalId}/prontuario`}
+                  to={`/veterinario/animais/${atendimento.animalId}/prontuario`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <FileText className="h-3.5 w-3.5" /> Abrir prontuário

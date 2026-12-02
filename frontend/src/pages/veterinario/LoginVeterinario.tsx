@@ -39,7 +39,7 @@ export function LoginVeterinario() {
     setErro('')
     try {
       await entrar(dados.email, dados.senha, 'VETERINARIO')
-      navigate('/portal/veterinario', { replace: true })
+      navigate('/veterinario', { replace: true })
     } catch (error) {
       setErro(mensagemDeErro(error))
     }

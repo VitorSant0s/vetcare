@@ -91,6 +91,21 @@ test('horários e semana do veterinário sem violações graves de acessibilidad
   await semViolacoesGraves(page)
 })
 
+test('veterinário é redirecionado para a árvore /veterinario', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
+  await page.route('**/api/alertas/nao-lidos/contagem', (route) =>
+    route.fulfill({ json: { naoLidos: 0 } }),
+  )
+  await page.route('**/api/alertas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: vet }))
+  await page.route('**/api/consultas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/veterinarios**', (route) => route.fulfill({ json: [] }))
+
+  await page.goto('/agenda')
+  await expect(page).toHaveURL(/\/veterinario\/agenda$/)
+})
+
 test('veterinário salva a disponibilidade semanal', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
   await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
