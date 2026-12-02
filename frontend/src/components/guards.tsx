@@ -117,6 +117,6 @@ export function portalDoPerfil(perfil: Perfil): string {
 
 const portalPorPerfil: Record<Perfil, string> = {
   ADMINISTRADOR: '/portal/admin',
-  RECEPCIONISTA: '/portal/recepcao',
+  RECEPCIONISTA: '/recepcao',
   VETERINARIO: '/veterinario',
 }

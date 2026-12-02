@@ -121,8 +121,8 @@ export default function App() {
               }
             >
               <Route element={<LayoutCliente />}>
-                <Route path="/portal/cliente" element={<PortalCliente />} />
-                <Route path="/portal/cliente/pets/:animalId" element={<ProntuarioPet />} />
+                <Route path="/cliente" element={<PortalCliente />} />
+                <Route path="/cliente/pets/:animalId" element={<ProntuarioPet />} />
               </Route>
             </Route>
             <Route element={<RotaProtegida />}>

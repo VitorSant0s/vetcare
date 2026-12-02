@@ -461,7 +461,7 @@ export function PortalCliente() {
                   </p>
                   <p className="mt-1 text-xs text-slate-500">{idade(pet.dataNascimento)}</p>
                   <Link
-                    to={`/portal/cliente/pets/${pet.id}`}
+                    to={`/cliente/pets/${pet.id}`}
                     className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-brand-700 underline underline-offset-2"
                   >
                     <FileText className="h-3.5 w-3.5" /> Ver prontuário

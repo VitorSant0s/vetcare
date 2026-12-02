@@ -139,7 +139,6 @@ const grupos: { rotulo: string; itens: ItemNav[] }[] = [
 const rotulosDeRota: Record<string, string> = {
   '/portal': 'Início',
   '/portal/admin': 'Início',
-  '/portal/recepcao': 'Início',
   '/veterinario': 'Início',
   '/veterinario/agenda': 'Agenda',
   '/veterinario/pacientes': 'Meus pacientes',

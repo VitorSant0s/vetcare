@@ -53,7 +53,7 @@ export function ProntuarioPet() {
         <div className="px-6 py-12 text-center">
           <p className="font-medium text-slate-700">Prontuário não encontrado</p>
           <Link
-            to="/portal/cliente?aba=pets"
+            to="/cliente?aba=pets"
             className="mt-3 inline-block text-sm font-medium text-brand-700 underline underline-offset-2"
           >
             Voltar para meus pets
@@ -66,7 +66,7 @@ export function ProntuarioPet() {
   return (
     <div className="space-y-4">
       <Link
-        to="/portal/cliente?aba=pets"
+        to="/cliente?aba=pets"
         className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-500 hover:text-brand-700"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Meus pets

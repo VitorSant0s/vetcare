@@ -41,7 +41,7 @@ export function ClienteLogin() {
     setErro('')
     try {
       await entrar(dados.cpf.replace(/\D/g, ''), dados.senha)
-      navigate('/portal/cliente', { replace: true })
+      navigate('/cliente', { replace: true })
     } catch (error) {
       setErro(mensagemDeErro(error))
     }

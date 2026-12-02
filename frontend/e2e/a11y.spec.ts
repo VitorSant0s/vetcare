@@ -91,6 +91,70 @@ test('horários e semana do veterinário sem violações graves de acessibilidad
   await semViolacoesGraves(page)
 })
 
+const cliente = {
+  id: 1,
+  nome: 'João Pereira',
+  cpf: '39053344705',
+  email: 'joao@teste.com',
+  telefone: '(71) 99999-0000',
+  endereco: 'Rua Teste, 1',
+  ativo: true,
+  portalConfigurado: true,
+  primeiroAcesso: false,
+  anonimizado: false,
+  consentimentoEm: '2026-01-01T00:00:00Z',
+  consentimentoVersao: '1.0',
+  criadoEm: '2026-01-01T00:00:00Z',
+}
+
+test('recepção usa a árvore de rotas /recepcao', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
+  await page.route('**/api/**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/alertas/nao-lidos/contagem', (route) =>
+    route.fulfill({ json: { naoLidos: 0 } }),
+  )
+  await page.route('**/api/alertas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        ...admin,
+        id: 3,
+        nome: 'Recepção',
+        email: 'recepcao@vetcare.com',
+        perfil: 'RECEPCIONISTA',
+        perfilDescricao: 'Recepcionista',
+      },
+    }),
+  )
+
+  await page.goto('/recepcao')
+  await expect(page).toHaveURL(/\/recepcao$/)
+  await expect(page.getByRole('link', { name: 'Dia', exact: true })).toBeVisible()
+  const hrefs = await page.locator('a').evaluateAll((links) =>
+    links.map((link) => link.getAttribute('href')).filter((href) => href?.startsWith('/recepcao')),
+  )
+  expect(hrefs.length).toBeGreaterThan(0)
+  expect(hrefs.every((href) => href!.startsWith('/recepcao'))).toBe(true)
+})
+
+test('cliente usa a árvore de rotas /cliente', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vetcare.cliente.token', 'token-de-teste'))
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
+  await page.route('**/api/cliente/auth/me', (route) => route.fulfill({ json: cliente }))
+  await page.route('**/api/cliente/pets', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/cliente/solicitacoes', (route) => route.fulfill({ json: [] }))
+
+  await page.goto('/cliente')
+  await expect(page).toHaveURL(/\/cliente$/)
+  const hrefs = await page.locator('a').evaluateAll((links) =>
+    links.map((link) => link.getAttribute('href')).filter(Boolean),
+  )
+  expect(hrefs.filter((href) => href!.includes('/portal/cliente'))).toEqual([])
+
+  await page.getByRole('link', { name: 'Meus pets' }).click()
+  await expect(page).toHaveURL(/\/cliente\?aba=pets$/)
+})
+
 test('veterinário é redirecionado para a árvore /veterinario', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
   await page.route('**/api/**', (route) => route.fulfill({ json: {} }))

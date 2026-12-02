@@ -6,11 +6,11 @@ import { useClienteAuth } from '../../context/ClienteAuthContext'
 import { formatarCpf } from '../../lib/format'
 
 const itens = [
-  { aba: 'inicio', rotulo: 'Início', icone: Stethoscope, para: '/portal/cliente' },
-  { aba: 'pets', rotulo: 'Meus pets', icone: PawPrint, para: '/portal/cliente?aba=pets' },
-  { aba: 'agendar', rotulo: 'Agendar', icone: CalendarPlus, para: '/portal/cliente?aba=agendar' },
-  { aba: 'pedidos', rotulo: 'Meus pedidos', icone: ClipboardList, para: '/portal/cliente?aba=pedidos' },
-  { aba: 'conta', rotulo: 'Conta', icone: Settings, para: '/portal/cliente?aba=conta' },
+  { aba: 'inicio', rotulo: 'Início', icone: Stethoscope, para: '/cliente' },
+  { aba: 'pets', rotulo: 'Meus pets', icone: PawPrint, para: '/cliente?aba=pets' },
+  { aba: 'agendar', rotulo: 'Agendar', icone: CalendarPlus, para: '/cliente?aba=agendar' },
+  { aba: 'pedidos', rotulo: 'Meus pedidos', icone: ClipboardList, para: '/cliente?aba=pedidos' },
+  { aba: 'conta', rotulo: 'Conta', icone: Settings, para: '/cliente?aba=conta' },
 ]
 
 export function LayoutCliente() {
@@ -19,7 +19,7 @@ export function LayoutCliente() {
   const [menuAberto, setMenuAberto] = useState(false)
   const menuRef = useRef<HTMLElement>(null)
   const botaoMenuRef = useRef<HTMLButtonElement>(null)
-  const abaAtual = location.pathname.startsWith('/portal/cliente/pets')
+  const abaAtual = location.pathname.startsWith('/cliente/pets')
     ? 'pets'
     : (new URLSearchParams(location.search).get('aba') ?? 'inicio')
 
