@@ -793,9 +793,7 @@ data class BloqueioAgendaRequest(
     @field:jakarta.validation.constraints.NotBlank(message = "Informe o motivo do bloqueio")
     @field:jakarta.validation.constraints.Size(max = 500, message = "Motivo muito longo")
     val motivo: String = "",
-)
-
-data class BloqueioAgendaResposta(
+)data class BloqueioAgendaResposta(
     val id: Long,
     val veterinarioId: Long,
     val veterinarioNome: String,
@@ -817,6 +815,32 @@ data class BloqueioAgendaResposta(
             )
     }
 }
+
+data class HorarioVeterinarioRequest(
+    val diaSemana: Int? = null,
+    val inicio: String = "",
+    val fim: String = "",
+    val ativo: Boolean = true,
+)
+
+data class HorariosVeterinarioRequest(
+    val janelas: List<HorarioVeterinarioRequest> = emptyList(),
+)
+
+data class HorarioVeterinarioResposta(
+    val id: Long,
+    val diaSemana: Int,
+    val inicio: String,
+    val fim: String,
+    val ativo: Boolean,
+)
+
+data class HorariosVeterinarioResposta(
+    val veterinarioId: Long,
+    val veterinarioNome: String,
+    val usaPadrao: Boolean,
+    val janelas: List<HorarioVeterinarioResposta>,
+)
 
 
 // ---------- LGPD ----------

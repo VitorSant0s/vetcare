@@ -20,6 +20,7 @@ const variantes: Record<Variante, string> = {
 }
 
 const tamanhos = {
+  pequeno: 'h-7 px-2 text-[11px]',
   padrao: 'h-9 px-3.5 text-[13px]',
   grande: 'h-11 px-4 text-[14px]',
 }
@@ -368,6 +369,7 @@ export function Confirmacao({
   onConfirmar,
   onCancelar,
   carregando,
+  rotuloConfirmar = 'Confirmar exclusão',
 }: {
   aberto: boolean
   titulo: string
@@ -375,6 +377,7 @@ export function Confirmacao({
   onConfirmar: () => void
   onCancelar: () => void
   carregando?: boolean
+  rotuloConfirmar?: string
 }) {
   return (
     <Modal aberto={aberto} onFechar={onCancelar} titulo={titulo} largura="max-w-md">
@@ -389,7 +392,7 @@ export function Confirmacao({
           Cancelar
         </Botao>
         <Botao variante="perigo" onClick={onConfirmar} carregando={carregando}>
-          Confirmar exclusão
+          {rotuloConfirmar}
         </Botao>
       </div>
     </Modal>

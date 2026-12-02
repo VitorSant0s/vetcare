@@ -52,6 +52,28 @@ export interface Veterinario {
   criadoEm: string
 }
 
+export interface HorarioVeterinario {
+  id: number
+  diaSemana: number
+  inicio: string
+  fim: string
+  ativo: boolean
+}
+
+export interface HorariosVeterinario {
+  veterinarioId: number
+  veterinarioNome: string
+  usaPadrao: boolean
+  janelas: HorarioVeterinario[]
+}
+
+export interface HorarioVeterinarioPayload {
+  diaSemana: number
+  inicio: string
+  fim: string
+  ativo: boolean
+}
+
 export type EtapaTriagem = 'CHEGOU' | 'AGUARDANDO' | 'ATENDENDO' | 'PRONTO'
 
 export interface Consulta {

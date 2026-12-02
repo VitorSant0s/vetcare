@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { BadgeCheck, Pencil, Plus, Stethoscope, Trash2 } from 'lucide-react'
+import { BadgeCheck, Clock, Pencil, Plus, Stethoscope, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import { camposDeErro, mensagemDeErro, veterinariosApi } from '../lib/api'
 import type { Veterinario } from '../types'
+import { EditorHorarios } from '../components/veterinario/EditorHorarios'
 import {
   Badge,
   Botao,
@@ -54,6 +55,7 @@ export function Veterinarios() {
   const [carregando, setCarregando] = useState(true)
   const [modalAberto, setModalAberto] = useState(false)
   const [editando, setEditando] = useState<Veterinario | null>(null)
+  const [horariosDe, setHorariosDe] = useState<Veterinario | null>(null)
   const [excluindo, setExcluindo] = useState<Veterinario | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erroApi, setErroApi] = useState('')
@@ -215,6 +217,13 @@ export function Veterinarios() {
                 {podeEditar && (
                   <div className="flex gap-1">
                     <button
+                      onClick={() => setHorariosDe(vet)}
+                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-brand-700"
+                      aria-label={`Horários de ${vet.nome}`}
+                    >
+                      <Clock className="h-4 w-4" />
+                    </button>
+                    <button
                       onClick={() => abrirEdicao(vet)}
                       className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-brand-700"
                       aria-label={`Editar ${vet.nome}`}
@@ -286,6 +295,18 @@ export function Veterinarios() {
             </Botao>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        aberto={!!horariosDe}
+        onFechar={() => setHorariosDe(null)}
+        titulo={`Horários de ${horariosDe?.nome ?? ''}`}
+        descricao="Dias e janelas em que este profissional atende."
+        largura="max-w-4xl"
+      >
+        {horariosDe && (
+          <EditorHorarios veterinarioId={horariosDe.id} nome={horariosDe.nome} />
+        )}
       </Modal>
 
       <Confirmacao

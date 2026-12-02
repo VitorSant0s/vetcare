@@ -110,6 +110,7 @@ Decisões arquiteturais da Etapa 1 preservadas: JWT (ADR-03), PostgreSQL no dese
 - [ADR-25 — IP real do cliente atrás do proxy e rate limit](docs/adr/ADR-25-ip-real-rate-limit.md)
 - [ADR-26 — Design system e componentes compartilhados](docs/adr/ADR-26-design-system.md)
 - [ADR-27 — Desempenho do front-end](docs/adr/ADR-27-performance-frontend.md)
+- [ADR-28 — Disponibilidade semanal própria do veterinário](docs/adr/ADR-28-disponibilidade-veterinario.md)
 
 A ADR-23 (Nginx global e deploy na EC2) não foi registrada por decisão do time; a numeração foi
 mantida para preservar a sequência.

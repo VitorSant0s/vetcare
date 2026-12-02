@@ -9,6 +9,8 @@ import type {
   Perfil,
   PreviaNotificacao,
   HorarioDisponivel,
+  HorariosVeterinario,
+  HorarioVeterinarioPayload,
   VeterinarioPublico,
   Tutor,
   Usuario,
@@ -175,6 +177,9 @@ export const veterinariosApi = {
     api.get<Veterinario[]>('/veterinarios', { params: { incluirInativos } }),
   meusPacientes: () => api.get<PacienteClinico[]>('/veterinarios/me/pacientes'),
   meusAtendimentos: () => api.get<Atendimento[]>('/veterinarios/me/atendimentos'),
+  horarios: (id: number) => api.get<HorariosVeterinario>(`/veterinarios/${id}/horarios`),
+  salvarHorarios: (id: number, janelas: HorarioVeterinarioPayload[]) =>
+    api.put<HorariosVeterinario>(`/veterinarios/${id}/horarios`, { janelas }),
   criar: (payload: VeterinarioPayload) => api.post<Veterinario>('/veterinarios', payload),
   atualizar: (id: number, payload: VeterinarioPayload) =>
     api.put<Veterinario>(`/veterinarios/${id}`, payload),

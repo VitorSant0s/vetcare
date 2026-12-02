@@ -27,6 +27,7 @@ class ConsultaService(
     private val tutorRepository: TutorRepository,
     private val usuarioRepository: UsuarioRepository,
     private val bloqueioAgendaRepository: BloqueioAgendaRepository,
+    private val disponibilidadeService: DisponibilidadeService,
     private val auditoriaService: AuditoriaService,
 ) {
 
@@ -68,6 +69,9 @@ class ConsultaService(
             .ifPresent {
                 throw ConflitoException("O veterinário bloqueou este dia: ${it.motivo}")
             }
+        if (!disponibilidadeService.horarioPermitido(dataHora, veterinarioId)) {
+            throw ConflitoException("Horário fora da disponibilidade do veterinário.")
+        }
         if (repository.existsByVeterinarioIdAndDataHoraAndStatusNot(veterinarioId, dataHora, StatusConsulta.CANCELADA)) {
             throw ConflitoException("O veterinário já possui uma consulta neste horário.")
         }

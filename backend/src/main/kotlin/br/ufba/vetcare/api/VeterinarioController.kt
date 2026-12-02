@@ -2,6 +2,9 @@ package br.ufba.vetcare.api
 
 import br.ufba.vetcare.api.dto.VeterinarioRequest
 import br.ufba.vetcare.api.dto.VeterinarioResposta
+import br.ufba.vetcare.api.dto.HorariosVeterinarioRequest
+import br.ufba.vetcare.api.dto.HorariosVeterinarioResposta
+import br.ufba.vetcare.application.HorarioVeterinarioService
 import br.ufba.vetcare.application.VeterinarioService
 import br.ufba.vetcare.domain.Perfil
 import br.ufba.vetcare.infrastructure.security.UsuarioAutenticado
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController
 class VeterinarioController(
     private val service: VeterinarioService,
     private val clinicaService: br.ufba.vetcare.application.VeterinarioClinicaService,
+    private val horarioService: HorarioVeterinarioService,
 ) {
 
     @GetMapping
@@ -43,6 +47,19 @@ class VeterinarioController(
 
     @GetMapping("/{id}")
     fun buscar(@PathVariable id: Long): VeterinarioResposta = service.buscar(id)
+
+    @GetMapping("/{id}/horarios")
+    fun horarios(
+        @PathVariable id: Long,
+        @AuthenticationPrincipal usuario: UsuarioAutenticado,
+    ): HorariosVeterinarioResposta = horarioService.listar(id, usuario)
+
+    @PutMapping("/{id}/horarios")
+    fun salvarHorarios(
+        @PathVariable id: Long,
+        @RequestBody request: HorariosVeterinarioRequest,
+        @AuthenticationPrincipal usuario: UsuarioAutenticado,
+    ): HorariosVeterinarioResposta = horarioService.salvar(id, request, usuario)
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

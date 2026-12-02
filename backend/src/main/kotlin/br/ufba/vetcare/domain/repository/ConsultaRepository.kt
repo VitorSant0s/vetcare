@@ -59,6 +59,13 @@ interface ConsultaRepository : JpaRepository<Consulta, Long> {
     ): Boolean
 
     @EntityGraph(attributePaths = ["animal", "tutor", "veterinario"])
+    fun findByVeterinarioIdAndStatusAndDataHoraAfterOrderByDataHoraAsc(
+        veterinarioId: Long,
+        status: StatusConsulta,
+        dataHora: LocalDateTime,
+    ): List<Consulta>
+
+    @EntityGraph(attributePaths = ["animal", "tutor", "veterinario"])
     fun findByIdAndVeterinarioId(id: Long, veterinarioId: Long): Consulta?
 
     @EntityGraph(attributePaths = ["animal", "tutor", "veterinario"])

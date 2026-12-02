@@ -51,6 +51,95 @@ test('política de privacidade sem violações graves de acessibilidade', async 
   await semViolacoesGraves(page)
 })
 
+const vet = {
+  ...admin,
+  id: 2,
+  nome: 'Dra. Camila',
+  email: 'camila@vetcare.com',
+  perfil: 'VETERINARIO',
+  perfilDescricao: 'Veterinário',
+  crmv: 'CRMV-BA 12345',
+  especialidade: 'Clínica de pequenos animais',
+}
+
+test('horários e semana do veterinário sem violações graves de acessibilidade', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
+  await page.route('**/api/alertas/nao-lidos/contagem', (route) =>
+    route.fulfill({ json: { naoLidos: 0 } }),
+  )
+  await page.route('**/api/alertas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: vet }))
+  await page.route('**/api/veterinarios/2/horarios', (route) =>
+    route.fulfill({
+      json: {
+        veterinarioId: 2,
+        veterinarioNome: 'Dra. Camila',
+        usaPadrao: true,
+        janelas: [],
+      },
+    }),
+  )
+  await page.route('**/api/consultas**', (route) => route.fulfill({ json: [] }))
+
+  await page.goto('/veterinario/horarios')
+  await expect(page.getByRole('heading', { name: /meus horários/i })).toBeVisible()
+  await semViolacoesGraves(page)
+
+  await page.goto('/veterinario/semana')
+  await expect(page.getByRole('heading', { name: /minha semana/i })).toBeVisible()
+  await semViolacoesGraves(page)
+})
+
+test('veterinário salva a disponibilidade semanal', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
+  await page.route('**/api/alertas/nao-lidos/contagem', (route) =>
+    route.fulfill({ json: { naoLidos: 0 } }),
+  )
+  await page.route('**/api/alertas**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: vet }))
+
+  let enviado: { janelas: { diaSemana: number; inicio: string; fim: string }[] } | null = null
+  await page.route('**/api/veterinarios/2/horarios', async (route) => {
+    if (route.request().method() === 'PUT') {
+      enviado = route.request().postDataJSON()
+      await route.fulfill({
+        json: {
+          veterinarioId: 2,
+          veterinarioNome: 'Dra. Camila',
+          usaPadrao: false,
+          janelas: enviado!.janelas.map((janela, indice) => ({
+            id: indice + 1,
+            ...janela,
+            ativo: true,
+          })),
+        },
+      })
+      return
+    }
+    await route.fulfill({
+      json: {
+        veterinarioId: 2,
+        veterinarioNome: 'Dra. Camila',
+        usaPadrao: true,
+        janelas: [],
+      },
+    })
+  })
+
+  await page.goto('/veterinario/horarios')
+  await page.getByRole('button', { name: /^Janela$/ }).first().click()
+  await page.getByRole('button', { name: /Salvar horários/ }).click()
+
+  await expect.poll(() => enviado).not.toBeNull()
+  expect(enviado!.janelas[0]).toMatchObject({
+    diaSemana: 1,
+    inicio: '08:00',
+    fim: '12:00',
+  })
+})
+
 test('modal de usuário prende o foco, fecha com Escape e passa no axe', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('vetcare.token', 'token-de-teste'))
   // Qualquer chamada não mockada cairia na API real com um token inválido,
