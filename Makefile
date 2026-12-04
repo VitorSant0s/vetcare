@@ -14,7 +14,10 @@ api:
 
 # Sobe a API com o banco SQLite em arquivo (mesmo perfil usado na EC2).
 api-sqlite:
-	cd backend && SPRING_PROFILES_ACTIVE=sqlite ./mvnw spring-boot:run
+	mkdir -p backend/data
+	cd backend && SPRING_PROFILES_ACTIVE=sqlite \
+		DB_URL="$${SQLITE_DB_URL:-jdbc:sqlite:./data/vetcare.db?journal_mode=WAL&busy_timeout=5000&foreign_keys=on}" \
+		./mvnw spring-boot:run
 
 web:
 	cd frontend && npm run dev

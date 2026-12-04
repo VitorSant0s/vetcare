@@ -6,6 +6,9 @@ Esta é a **Sprint 5** do Trabalho II: 16/17 requisitos funcionais implementados
 
 ![Agenda do VetCare](docs/relatorio/img/02-agenda.png)
 
+> Primeira vez no projeto? Siga o **[tutorial de início](docs/tutorial-inicio.md)** para clonar,
+> configurar e subir o sistema passo a passo.
+
 ## Escopo acumulado
 
 | Requisito | Descrição | Prioridade | Situação |
@@ -41,6 +44,9 @@ O portal do veterinário foi ampliado para ser um espaço clínico:
 - O veterinário só acessa prontuário, vacinação e dados de animais que atendem; a API valida essa regra, não apenas a interface.
 - **Cancelamento pelo veterinário:** o profissional pode cancelar as próprias consultas, com motivo e auditoria.
 - **Bloqueio de dia de trabalho:** o veterinário bloqueia uma data com motivo (congresso, atestado, férias). As consultas agendadas no dia são canceladas, os horários são liberados e os tutores entram na fila de notificações. O dia pode ser desbloqueado depois.
+- **Disponibilidade semanal:** o veterinário define as janelas em que atende, por dia da semana, com vários intervalos por dia. Sem janelas cadastradas, vale o padrão 08:00–18:00.
+- **Minha semana:** visão dos próximos sete dias, com cancelamento das próprias consultas.
+- **Formas de pagamento:** o veterinário escolhe o que aceita receber e, se liberar PIX, informa a chave, o nome do recebedor e a cidade. A recepção pode exibir o QR Code PIX no caixa.
 - **Compartilhamento de prontuário:** o veterinário responsável gera um código de 8 caracteres, válido por 7 dias, e outro veterinário consulta o prontuário em modo somente leitura informando o código. O código pode ser regenerado ou revogado, e todo acesso é auditado.
 - **Trilha de auditoria:** logins, acessos a prontuários, consultas de pacientes, relatórios, dashboards, compartilhamentos, tentativas negadas e códigos inválidos/expirados são gravados na tabela `auditoria`. Eventos de segurança usam transação independente para sobreviver a rollbacks. O Administrador consulta tudo em **Auditoria**, com filtros por período, ação e usuário.
 
@@ -49,16 +55,23 @@ O portal do veterinário foi ampliado para ser um espaço clínico:
 Além dos 17 requisitos, o cliente (tutor) possui um portal próprio com login por CPF e senha:
 
 - consulta, cadastro e edição dos próprios pets;
-- solicitação de agendamento com data/horário preferidos e motivo;
+- escolha do veterinário, da data e de um horário livre;
 - acompanhamento do status do pedido (pendente, aprovado ou recusado);
-- troca de senha no primeiro acesso.
+- acesso ao prontuário completo do próprio pet em modo somente leitura;
+- carteira de vacinação com próxima dose e aviso;
+- troca de senha no primeiro acesso;
+- consentimento LGPD, exportação dos dados e solicitação de exclusão.
 
-A recepção recebe os pedidos em **Solicitações**, aprova escolhendo veterinário e horário — gerando
-a consulta oficial — ou recusa com motivo. A decisão está na [ADR-16](docs/adr/ADR-16-portal-cliente.md).
+A recepção recebe os pedidos em **Solicitações**, confere e aprova ou recusa. Horários ocupados são
+revalidados no envio; pedidos pendentes reservam a vaga. As decisões estão nas
+[ADR-16](docs/adr/ADR-16-portal-cliente.md) e
+[ADR-21](docs/adr/ADR-21-portal-cliente-agendamento-prontuario.md).
 
 ## Portais por perfil
 
-O login é único. Depois de autenticar, o sistema identifica o perfil e encaminha para o portal correspondente:
+Cada perfil tem sua própria entrada: `/login` (administrador), `/recepcao/login`,
+`/veterinario/login` e `/cliente/login`. Depois de autenticar, o usuário é encaminhado ao portal do
+seu perfil:
 
 | Perfil | Portal | Visão |
 |---|---|---|
@@ -118,6 +131,9 @@ mantida para preservar a sequência.
 
 ## Como rodar
 
+O passo a passo completo, com primeiro acesso e configuração da clínica, está no
+**[tutorial de início](docs/tutorial-inicio.md)**. Resumo:
+
 ### Pré-requisitos
 
 - Docker e Docker Compose
@@ -133,30 +149,31 @@ cp .env.example .env
 O Spring Boot importa esse `.env` automaticamente. Ele define o administrador inicial, a conexão
 com o banco, o segredo JWT e as credenciais de SMTP. Não há seed nem contas de demonstração.
 
-### 2. Subir banco e cache
+### 2. Subir banco e cache (PostgreSQL)
 
 ```bash
 docker compose up -d
 ```
 
 Isso inicia PostgreSQL em `127.0.0.1:5432` (banco/usuário/senha: `vetcare`) e Redis em
-`127.0.0.1:6379`. As portas ficam restritas à máquina local.
+`127.0.0.1:6379`. As portas ficam restritas à máquina local. Se preferir SQLite, pule este passo.
 
-Para rodar sem Postgres/Redis, use o perfil SQLite (banco em arquivo, cache simples):
+### 3. Subir o back-end
+
+Com PostgreSQL:
+
+```bash
+make api
+```
+
+Ou, sem Postgres/Redis, com SQLite:
 
 ```bash
 make api-sqlite
 ```
 
-O banco fica em `backend/data/vetcare.db` e as migrations ficam em
-`backend/src/main/resources/db/migration/sqlite`. Esse é o modo usado na EC2.
-
-### 3. Subir o back-end
-
-```bash
-cd backend
-./mvnw spring-boot:run
-```
+O modo SQLite cria `backend/data`, usa `backend/data/vetcare.db` e ignora o `DB_URL` do
+PostgreSQL. As migrations ficam em `backend/src/main/resources/db/migration/sqlite`.
 
 A API sobe em `http://localhost:8080`. O Flyway cria o esquema; se ainda não existir administrador
 ativo, `ADMIN_EMAIL` e `ADMIN_PASSWORD` criam o primeiro acesso.
@@ -176,26 +193,17 @@ Acesse `http://localhost:5173`.
 
 ### Primeiro acesso
 
-Não existe seed. O **administrador inicial** é criado na primeira inicialização a partir de
-`ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo 8 caracteres) e `ADMIN_NOME` no `.env`. Depois disso, os
-demais usuários, veterinários e tutores são cadastrados pelo próprio sistema.
+Não existe seed nem contas de demonstração. O **administrador inicial** é criado na primeira
+inicialização a partir de `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo 8 caracteres) e `ADMIN_NOME` no
+`.env`. Depois disso, a própria equipe cadastra os demais usuários:
 
-O cliente não possui auto-cadastro: a recepção cadastra o tutor e define a senha do portal; no
-primeiro acesso o cliente troca a senha.
+- **Recepção:** crie em **Usuários** com perfil Recepcionista.
+- **Veterinário:** crie em **Veterinários**, com CRMV e senha inicial.
+- **Cliente:** a recepção cadastra o tutor, define a senha do portal e o cliente troca no primeiro
+  acesso.
 
-### Acessos de demonstração
-
-A tela de login possui atalhos que preenchem as credenciais abaixo. São contas de demonstração:
-
-| Perfil | Acesso | Senha |
-|---|---|---|
-| Administrador | `admin@vetcare.com` | `Admin@123` |
-| Recepcionista | `recepcao@vetcare.com` | `Recepcao@123` |
-| Veterinário | `vet@vetcare.com` | `Vet@123` |
-| Cliente | CPF `529.982.247-25` | `Cliente@2026` |
-
-Em produção, altere essas senhas e defina `VITE_DEMO_LOGINS=false` no build do front-end para
-esconder os atalhos.
+O tutorial detalha o fluxo completo:
+**[docs/tutorial-inicio.md](docs/tutorial-inicio.md)**.
 
 ### Variáveis de ambiente
 
@@ -203,8 +211,9 @@ O `.env` da raiz é carregado automaticamente. As principais:
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/vetcare` | Conexão com o PostgreSQL |
-| `DB_USER` / `DB_PASSWORD` | `vetcare` / `vetcare` | Credenciais do banco |
+| `DB_NAME` | `vetcare` | Nome do banco no PostgreSQL |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/vetcare` | Conexão do banco; no modo SQLite use `jdbc:sqlite:...` |
+| `DB_USER` / `DB_PASSWORD` | `vetcare` / `vetcare` | Credenciais do PostgreSQL |
 | `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Cache de agenda e prontuário |
 | `JWT_SECRET` | vazio | Assinatura dos tokens; vazio gera segredo aleatório por execução |
 | `JWT_EXPIRATION_MINUTES` | `120` | Validade do token |
@@ -219,20 +228,21 @@ O `.env` da raiz é carregado automaticamente. As principais:
 | `RATE_LIMIT_MAX_ATTEMPTS` | `5` | Tentativas antes do bloqueio |
 | `RATE_LIMIT_WINDOW_MINUTES` | `15` | Duração do bloqueio |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Origens permitidas |
+| `PROXY_NETWORK` | `nginx-proxy_default` | Rede do Nginx na produção (EC2) |
 
 Em produção, defina `JWT_SECRET` com 32+ caracteres e credenciais SMTP reais em cofre/variável
-gerenciada.
+gerenciada. O `ADMIN_PASSWORD` deve ter pelo menos 8 caracteres.
 
 ## Testes
 
 ```bash
-# Back-end (93 testes de integração)
+# Back-end (124 testes)
 cd backend && ./mvnw test
 
 # Front-end (10 testes)
 cd frontend && npm test
 
-# Acessibilidade (Playwright + axe)
+# Acessibilidade (Playwright + axe, 12 testes)
 cd frontend && npm run test:e2e
 
 # Build de produção do front-end
@@ -243,8 +253,8 @@ Os testes de back-end cobrem autenticação (incluindo token adulterado), RBAC, 
 tutores, animais e veterinários, auditoria, agendamento, conflito de horário (inclusive segundos no
 mesmo minuto), vínculo animal/tutor, cancelamento com liberação do horário, cache da agenda e do prontuário,
 atendimento, prontuário, prescrições, vacinação, pagamentos, notificações, relatórios, portal do
-cliente e proteção do último administrador. Usam H2 em
-memória no perfil `test`, sem exigir Docker.
+cliente, disponibilidade semanal, formas de pagamento/PIX e proteção do último administrador.
+Usam H2 em memória no perfil `test`, sem exigir Docker.
 
 ## LGPD e privacidade
 
@@ -298,6 +308,7 @@ memória no perfil `test`, sem exigir Docker.
 | DELETE | `/api/vacinacoes/{id}` | Admin/Veterinário | REQ12 |
 | GET/POST | `/api/pagamentos` | Admin/Recepção | REQ14 |
 | GET | `/api/pagamentos/pix` | Admin/Recepção | Cobrança PIX com QR Code |
+| GET/PUT | `/api/veterinarios/{id}/horarios` | Admin/Veterinário | Disponibilidade semanal |
 | GET/PUT | `/api/veterinarios/{id}/pagamento` | Admin/Veterinário; GET também Recepção | Formas de pagamento e chave PIX |
 | GET | `/api/financeiro/dashboard` | Admin/Recepção | REQ15 |
 | GET/POST | `/api/notificacoes` e `/processar` | Admin/Recepção | REQ16 |
@@ -329,8 +340,11 @@ vetcare/
 ├── docs/
 │   ├── adr/            decisões arquiteturais
 │   ├── relatorio/      relatório da sprint (HTML/PDF)
-│   └── slides/         apresentação (PPTX)
-├── docker-compose.yml  PostgreSQL + Redis
+│   ├── slides/         apresentação (PPTX)
+│   └── tutorial-inicio.md
+├── deploy/             Nginx global e deploy na EC2
+├── docker-compose.yml  PostgreSQL + Redis (desenvolvimento)
+├── docker-compose.prod.yml  backend + frontend (produção)
 └── README.md
 ```
 
@@ -339,6 +353,7 @@ vetcare/
 > Os relatórios e apresentações das sprints anteriores registram o ambiente de demonstração da época.
 > A versão atual não possui seed nem contas padrão: o administrador inicial vem do `.env`.
 
+- [Tutorial: do zero ao primeiro atendimento](docs/tutorial-inicio.md)
 - [Relatório da Sprint 5 (PDF)](docs/relatorio/relatorio-sprint-5.pdf)
 - [Apresentação da Sprint 5 (PPTX)](docs/slides/VetCare-Sprint-5.pptx)
 - [Apresentação da Etapa 2 (PPTX)](docs/slides/VetCare-Etapa-2.pptx)
